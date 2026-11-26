@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chainhound - Investigation Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23070708'/%3E%3Cellipse cx='50' cy='64' rx='24' ry='20' fill='%23ff2e2e'/%3E%3Cellipse cx='26' cy='40' rx='10' ry='13' fill='%23ff2e2e'/%3E%3Cellipse cx='43' cy='30' rx='10' ry='13' fill='%23ff2e2e'/%3E%3Cellipse cx='60' cy='30' rx='10' ry='13' fill='%23ff2e2e'/%3E%3Cellipse cx='76' cy='40' rx='10' ry='13' fill='%23ff2e2e'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #070708;
+    --panel: #0b0b0d;
+    --border: #26262b;
+    --text: #d8d8d8;
+    --dim: #7a7a80;
+    --red: #ff2e2e;
+    --red-dim: #c8141e;
+    --amber: #ff8c1a;
+    --cyan: #35d0ff;
+    --green: #9dff35;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 10px 20px;
+    background: #0a0a0b;
+    border-bottom: 2px solid var(--red-dim);
+    position: relative;
+    z-index: 5;
+  }
+  .logo {
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: var(--red);
+    text-shadow: 0 0 12px rgba(255,46,46,0.45);
+    white-space: nowrap;
+  }
+  .logo::before { content: "[>"; color: var(--dim); text-shadow: none; }
+  .logo::after { content: "<]"; color: var(--dim); text-shadow: none; }
+  .logo span {
+    display: inline;
+    margin-left: 10px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    font-weight: 400;
+    color: var(--dim);
+    text-shadow: none;
+  }
+  .logo::after { content: ""; }
+  .bar { display: flex; gap: 10px; flex: 1; }
+  .langs { display: flex; border: 1px solid #2a2a2e; border-radius: 2px; overflow: hidden; }
+  .langs span {
+    padding: 7px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    color: var(--dim);
+    background: #0d0d0f;
+    transition: background .12s, color .12s;
+  }
+  .langs span.on { background: var(--red-dim); color: #fff; }
+  .langs span:hover:not(.on) { color: var(--text); }
+  input, select {
+    background: #0d0d0f;
+    border: 1px solid #2a2a2e;
+    color: var(--text);
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 2px rgba(255,46,46,0.18);
+  }
+  #addr { flex: 1; min-width: 200px; }
+  button {
+    background: var(--red-dim);
+    color: #fff;
+    border: 1px solid var(--red);
+    padding: 8px 22px;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 2px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: background .12s, box-shadow .12s;
+  }
+  button:hover { background: var(--red); box-shadow: 0 0 14px rgba(255,46,46,0.5); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .35; cursor: wait; box-shadow: none; }
+  main { display: flex; height: calc(100vh - 55px); }
+  #canvas-wrap { flex: 1; position: relative; background: var(--bg); }
+  #canvas-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255,255,255,0.012) 0px,
+      rgba(255,255,255,0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    z-index: 2;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  canvas:active { cursor: grabbing; }
+  #status {
+    position: absolute;
+    top: 14px; left: 16px;
+    font-size: 11px;
+    color: var(--dim);
+    background: rgba(10,10,11,0.85);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--red);
+    padding: 5px 12px;
+    border-radius: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+  #ctxmenu {
+    position: absolute;
+    display: none;
+    min-width: 220px;
+    background: #0d0d0f;
+    border: 1px solid var(--red-dim);
+    border-radius: 0;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.8), 0 0 18px rgba(255,46,46,0.15);
+    z-index: 20;
+    overflow: hidden;
+    font-size: 12px;
+  }
+  #ctxmenu .head {
+    padding: 8px 12px;
+    font-size: 10px;
+    color: var(--red);
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.5px;
+    word-break: break-all;
+  }
+  #ctxmenu .item {
+    padding: 9px 14px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    transition: background .08s;
+  }
+  #ctxmenu .item:hover { background: rgba(255,46,46,0.14); }
+  #ctxmenu .item .key { color: var(--dim); font-size: 10px; }
+  #ctxmenu .sep { height: 1px; background: var(--border); }
+  aside {
+    width: 380px;
+    min-width: 240px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px;
+    padding-bottom: 8px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  aside > :not(.panel-actions) { flex-shrink: 0; }
+  .panel-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 14px; }
+  #panel-resize {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 5px;
+    cursor: ew-resize;
+    z-index: 10;
+  }
+  #panel-resize:hover, #panel-resize.on { background: rgba(255,46,46,0.45); }
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    margin: 16px 0 10px;
+  }
+  .tabs .tab {
+    flex: 1;
+    text-align: center;
+    padding: 8px 4px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    color: var(--dim);
+    border-bottom: 2px solid transparent;
+    transition: color .12s, border-color .12s;
+  }
+  .tabs .tab:hover { color: var(--text); }
+  .tabs .tab.on { color: var(--red); border-bottom-color: var(--red); }
+  .panel-actions { display: flex; gap: 8px; margin: 12px 0 4px; }
+  .panel-actions button { flex: 1; padding: 7px 4px; font-size: 10px; letter-spacing: 1px; }
+  .hint { font-size: 11px; color: #555; line-height: 1.6; margin-top: 6px; }
+  aside::-webkit-scrollbar { width: 8px; }
+  aside::-webkit-scrollbar-thumb { background: #2a2a2e; }
+  aside h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--dim);
+    margin: 18px 0 10px;
+    padding-left: 10px;
+    border-left: 3px solid var(--red);
+  }
+  aside h2:first-child { margin-top: 0; }
+  .finding {
+    background: #101012;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--dim);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    border-radius: 0;
+    line-height: 1.55;
+  }
+  .finding:hover { background: #141416; }
+  .finding.high { border-left-color: var(--red); }
+  .finding.medium { border-left-color: var(--amber); }
+  .finding.low { border-left-color: var(--green); }
+  .finding .sev {
+    font-weight: 800;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .finding .fdetail { word-break: break-all; }
+  .finding.high .sev { color: var(--red); }
+  .finding.medium .sev { color: var(--amber); }
+  .finding.low .sev { color: var(--green); }
+  #node-info { font-size: 12px; line-height: 1.8; word-break: break-all; }
+  #node-info .addr { color: var(--red); }
+  #node-info .label { color: var(--green); font-weight: 700; }
+  #node-info .row { display: flex; justify-content: space-between; border-bottom: 1px dashed #1e1e22; padding: 2px 0; }
+  #node-info .row b { color: var(--dim); font-weight: 400; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--dim); }
+  .legend span {
+    background: #101012;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 4px 10px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .legend em { font-style: normal; }
+  .sig {
+    margin-top: 26px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--dim);
+    line-height: 1.7;
+  }
+  .sig b { color: var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">CHAINHOUND<span>investigation engine - d3xm0s</span></div>
+  <div class="bar">
+    <input id="addr" data-i18n-ph="addr_ph" placeholder="Address - BTC / EVM / Solana / Tron / TON / XRP / LTC / DOGE / BCH" spellcheck="false">
+    <select id="depth">
+      <option value="1" data-i18n="hop1">1 hop</option>
+      <option value="2" selected data-i18n="hop2">2 hops</option>
+      <option value="3" data-i18n="hop3">3 hops</option>
+    </select>
+    <button id="go">TRACE</button>
+  </div>
+  <div class="langs">
+    <span id="lang-en" class="on">EN</span><span id="lang-ru">RU</span>
+  </div>
+</header>
+<main>
+  <div id="canvas-wrap">
+    <canvas id="graph"></canvas>
+    <div id="status">Enter an address and hit TRACE</div>
+    <div id="ctxmenu"></div>
+  </div>
+  <aside id="sidebar">
+    <div id="panel-resize"></div>
+    <h2 data-i18n="findings">Findings</h2>
+    <div id="findings"><div class="finding low" data-i18n="no_trace">No trace yet.</div></div>
+    <div class="tabs">
+      <div class="tab on" data-tab="info" data-i18n="tab_info">INFO</div>
+      <div class="tab" data-tab="profile" data-i18n="tab_profile">PROFILE</div>
+      <div class="tab" data-tab="dossier" data-i18n="tab_dossier">DOSSIER</div>
+    </div>
+    <div id="node-info">Click a node to inspect it.</div>
+    <h2 data-i18n="legend">Legend</h2>
+    <div class="legend">
+      <span><i style="background:#c8c8d0"></i><em data-i18n="lg_addr">address</em></span>
+      <span><i style="background:#ff8c1a"></i><em data-i18n="lg_mixer">mixer</em></span>
+      <span><i style="background:#ff2e2e"></i><em data-i18n="lg_sanct">sanctioned</em></span>
+      <span><i style="background:#35d0ff"></i><em data-i18n="lg_exch">exchange</em></span>
+      <span><i style="background:#9dff35"></i><em data-i18n="lg_svc">service</em></span>
+    </div>
+    <div class="sig">Chainhound v1.0 - by <b>d3xm0s</b></div>
+    <div class="panel-actions">
+      <button id="export-csv">CSV EXPORT</button>
+      <button id="clear-all" data-i18n="clear">CLEAR</button>
+    </div>
+  </aside>
+</main>
+<script>
+const canvas = document.getElementById('graph');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+const findingsEl = document.getElementById('findings');
+const nodeInfoEl = document.getElementById('node-info');
+let nodes = [], edges = [], selected = null, view = { x: 0, y: 0, scale: 1 };
+let tick = 0, loading = false;
+// tab state - every node keeps its own cached data across tab switches
+let currentTab = 'info', currentNodeId = null;
+const tabCache = {};
+
+const COLORS = {
+  default: '#c8c8d0', mixer: '#ff8c1a', sanctioned: '#ff2e2e',
+  exploit: '#ff2e2e', exchange: '#35d0ff', service: '#9dff35'
+};
+
+// i18n - interface strings in english and russian
+const I18N = {
+  en: {
+    addr_ph: 'Address - BTC / EVM / Solana / Tron / TON / XRP / LTC / DOGE / BCH',
+    trace_btn: 'TRACE',
+    findings: 'Findings',
+    selected: 'Selected Node',
+    legend: 'Legend',
+    click_node: 'Click a node to inspect it.',
+    lg_addr: 'address', lg_mixer: 'mixer', lg_sanct: 'sanctioned', lg_exch: 'exchange', lg_svc: 'service',
+    idle: 'Enter an address and hit TRACE',
+    tracing: a => 'Tracing ' + a + '... deep hops take a while',
+    done: (n, e) => n + ' nodes - ' + e + ' flows - right-click nodes for actions',
+    no_patterns: 'No automated patterns detected.',
+    no_trace: 'No trace yet.',
+    request_failed: e => 'Request failed: ' + e,
+    copied: a => 'Copied ' + a,
+    expanding: a => 'Expanding ' + a + '...',
+    expanded: (n, e, a) => n + ' nodes - ' + e + ' flows - expanded ' + a,
+    expand_failed: e => 'Expand failed: ' + e,
+    canvas_head: 'canvas',
+    fit: 'Fit graph', reset: 'Reset zoom',
+    m_expand: 'Expand 1 hop', m_profile: 'Holder profile', m_deanon: 'Full dossier',
+    m_root: 'Set as root', m_copy: 'Copy address', m_explorer: 'Open in explorer',
+    m_mark_red: 'Mark suspicious', m_mark_yellow: 'Mark for review', m_unmark: 'Clear mark',
+    k_red: 'red flag', k_yellow: 'yellow flag', k_clear: 'unflag',
+    marked: a => 'Marked ' + a + ' - flag ring visible on canvas',
+    unmarked: a => 'Mark removed from ' + a,
+    k_deeper: 'trace deeper', k_who: 'who is he', k_deanon: 'deanon',
+    k_root: 'new trace', k_copy: 'ctrl+c', k_explorer: 'new tab',
+    k_fit: 'recenter', k_reset: '100%',
+    building_profile: 'building profile...',
+    building_dossier: 'building full dossier...',
+    profile_failed: e => 'profile failed: ' + e,
+    dossier_failed: e => 'dossier failed: ' + e,
+    entity: 'entity', age: 'age', days: 'days', region: 'region', funder: 'funder',
+    balance: 'balance',
+    attribution: 'attribution',
+    txs: 'transactions',
+    worth: 'total worth',
+    connections: 'MONEY LINKS',
+    unknown_wallet: 'unknown wallet - no attribution yet',
+    open_explorer: 'open in explorer',
+    restored: (n, e) => n + ' nodes - ' + e + ' flows - restored from last session',
+    touchpoints: 'TOUCHPOINTS', signals: 'IDENTITY SIGNALS',
+    origin: 'MONEY ORIGIN', destination: 'MONEY DESTINATION',
+    laundering: 'LAUNDERING', fundchain: 'FUNDING CHAIN - FOLLOW TO IDENTITY',
+    pivots: 'OSINT PIVOTS', chain: 'chain', depth: 'depth',
+    pivots_hint: 'search leads for manual work - empty results mean the address is not publicly indexed yet',
+    tab_info: 'INFO', tab_profile: 'PROFILE', tab_dossier: 'DOSSIER',
+    clear: 'CLEAR',
+    hint_profile: 'Right-click a node -> Holder profile to fill this tab. Data is cached per node.',
+    hint_dossier: 'Right-click a node -> Full dossier to fill this tab. Data is cached per node.',
+    nothing_export: 'Nothing to export - run a trace first',
+    exported: 'CSV exported',
+    cleared: 'Workspace cleared',
+    inbound: 'inbound', outbound: 'outbound',
+    none_window: 'none in window',
+    no_data: 'No public data found for this address in the fetched window. Try Open in explorer for the raw records.',
+    hop1: '1 hop', hop2: '2 hops', hop3: '3 hops',
+    hop: 'hop',
+    loading: 'TRACING...'
+  },
+  ru: {
+    addr_ph: 'Адрес - BTC / EVM / Solana / Tron / TON / XRP / LTC / DOGE / BCH',
+    trace_btn: 'ТРЕЙС',
+    findings: 'Находки',
+    selected: 'Выбранная нода',
+    legend: 'Легенда',
+    click_node: 'Кликни по ноде для деталей.',
+    lg_addr: 'адрес', lg_mixer: 'миксер', lg_sanct: 'санкции', lg_exch: 'биржа', lg_svc: 'сервис',
+    idle: 'Введи адрес и жми ТРЕЙС',
+    tracing: a => 'Трейсим ' + a + '... глубокие хопы занимают время',
+    done: (n, e) => n + ' нод - ' + e + ' потоков - правый клик по ноде',
+    no_patterns: 'Автоматические паттерны не обнаружены.',
+    no_trace: 'Трейса ещё не было.',
+    request_failed: e => 'Запрос не удался: ' + e,
+    copied: a => 'Скопировано ' + a,
+    expanding: a => 'Расширяем ' + a + '...',
+    expanded: (n, e, a) => n + ' нод - ' + e + ' потоков - расширено ' + a,
+    expand_failed: e => 'Расширение не удалось: ' + e,
+    canvas_head: 'канвас',
+    fit: 'Вписать граф', reset: 'Сбросить зум',
+    m_expand: 'Расширить на 1 шаг', m_profile: 'Профиль держателя', m_deanon: 'Полное досье',
+    m_root: 'Сделать корнем', m_copy: 'Копировать адрес', m_explorer: 'Открыть в эксплорере',
+    m_mark_red: 'Пометить подозрительный', m_mark_yellow: 'Пометить на проверку', m_unmark: 'Снять метку',
+    k_red: 'красный флаг', k_yellow: 'жёлтый флаг', k_clear: 'убрать флаг',
+    marked: a => 'Помечен ' + a + ' - кольцо флага видно на канвасе',
+    unmarked: a => 'Метка снята с ' + a,
+    k_deeper: 'глубже по следу', k_who: 'кто он', k_deanon: 'деанон',
+    k_root: 'новый трейс', k_copy: 'ctrl+c', k_explorer: 'новая вкладка',
+    k_fit: 'по центру', k_reset: '100%',
+    building_profile: 'строим профиль...',
+    building_dossier: 'строим полное досье...',
+    profile_failed: e => 'профиль не удался: ' + e,
+    dossier_failed: e => 'досье не удалось: ' + e,
+    entity: 'сущность', age: 'возраст', days: 'дней', region: 'регион', funder: 'фандер',
+    balance: 'баланс',
+    attribution: 'атрибуция',
+    txs: 'транзакций',
+    worth: 'всего в деньгах',
+    connections: 'ДЕНЕЖНЫЕ СВЯЗИ',
+    unknown_wallet: 'неизвестный кошелёк - атрибуции пока нет',
+    open_explorer: 'открыть в эксплорере',
+    restored: (n, e) => n + ' нод - ' + e + ' потоков - восстановлено из прошлой сессии',
+    touchpoints: 'ТОЧКИ КАСАНИЯ', signals: 'СИГНАЛЫ ЛИЧНОСТИ',
+    origin: 'ОТКУДА ДЕНЬГИ', destination: 'КУДА УШЛИ ДЕНЬГИ',
+    laundering: 'ОТМЫВАНИЕ', fundchain: 'ЦЕПОЧКА ФИНАНСИРОВАНИЯ - ВЕДЁТ К ЛИЧНОСТИ',
+    pivots: 'OSINT ЗАЦЕПКИ', chain: 'чейн', depth: 'глубина',
+    pivots_hint: 'поисковые зацепки для ручной работы - пустой результат значит, что адрес ещё нигде не засвечен',
+    tab_info: 'ИНФО', tab_profile: 'ПРОФИЛЬ', tab_dossier: 'ДОСЬЕ',
+    clear: 'ОЧИСТИТЬ',
+    hint_profile: 'Правый клик по ноде -> Профиль держателя, чтобы заполнить вкладку. Данные кэшируются.',
+    hint_dossier: 'Правый клик по ноде -> Полное досье, чтобы заполнить вкладку. Данные кэшируются.',
+    nothing_export: 'Нечего экспортировать - сначала сделай трейс',
+    exported: 'CSV экспортирован',
+    cleared: 'Рабочее пространство очищено',
+    inbound: 'вход', outbound: 'выход',
+    none_window: 'нет в окне данных',
+    no_data: 'Публичных данных по этому адресу в окне выборки нет. Попробуй Открыть в эксплорере для сырых записей.',
+    hop1: '1 шаг', hop2: '2 шага', hop3: '3 шага',
+    hop: 'шаг',
+    loading: 'ТРЕЙСИМ...'
+  }
+};
+let lang = localStorage.getItem('ch_lang') || 'en';
+function t(k, ...a) {
+  const v = I18N[lang][k];
+  return typeof v === 'function' ? v(...a) : (v !== undefined ? v : k);
+}
+function applyLang() {
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.getElementById('go').textContent = t('trace_btn');
+  document.getElementById('lang-en').classList.toggle('on', lang === 'en');
+  document.getElementById('lang-ru').classList.toggle('on', lang === 'ru');
+  localStorage.setItem('ch_lang', lang);
+  // re-render dynamic content in the new language
+  renderFindings(lastFindings);
+  if (typeof showTab === 'function') showTab(currentTab);
+}
+document.getElementById('lang-en').onclick = () => { lang = 'en'; applyLang(); };
+document.getElementById('lang-ru').onclick = () => { lang = 'ru'; applyLang(); };
+
+function resize() {
+  const wrap = document.getElementById('canvas-wrap');
+  canvas.width = wrap.clientWidth * devicePixelRatio;
+  canvas.height = wrap.clientHeight * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  draw();
+}
+addEventListener('resize', resize);
+resize();
+
+// render loop - only animates edge flow and the loader, layout stays static
+function loop() {
+  tick++;
+  draw();
+  requestAnimationFrame(loop);
+}
+// persistence - the whole workspace survives a page refresh
+const STATE_KEY = 'chainhound_state_v1';
+let lastFindings = [];
+
+function saveState() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({
+      nodes, edges,
+      findings: lastFindings,
+      tabCache,
+      selectedId: selected ? selected.id : null,
+      currentNodeId, currentTab, view,
+      addr: document.getElementById('addr').value,
+      depth: document.getElementById('depth').value
+    }));
+  } catch (e) {}
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    nodes = s.nodes || [];
+    edges = s.edges || [];
+    Object.assign(tabCache, s.tabCache || {});
+    currentNodeId = s.currentNodeId || null;
+    currentTab = s.currentTab || 'info';
+    view = s.view || { x: 0, y: 0, scale: 1 };
+    if (s.addr) document.getElementById('addr').value = s.addr;
+    if (s.depth) document.getElementById('depth').value = s.depth;
+    if (s.selectedId) selected = nodes.find(n => n.id === s.selectedId) || null;
+    renderFindings(s.findings || []);
+    if (nodes.length) {
+      statusEl.textContent = t('restored', nodes.length, edges.length);
+      showTab(currentTab);
+    }
+  } catch (e) {}
+}
+
+function dropState() {
+  localStorage.removeItem(STATE_KEY);
+}
+
+// usd rates - how much the crypto is worth in money
+let prices = {};
+async function loadPrices() {
+  try {
+    const r = await fetch('/api/prices');
+    prices = await r.json();
+  } catch (e) {}
+}
+function usd(asset, amount) {
+  const p = prices[asset];
+  if (!p) return '';
+  const v = p * amount;
+  if (v < 0.01) return '';
+  return ' <span style="color:#9dff35">($' + v.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ')</span>';
+}
+
+applyLang();
+loadPrices();
+requestAnimationFrame(loop);
+
+document.getElementById('go').onclick = runTrace;
+document.getElementById('addr').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runTrace();
+});
+
+async function runTrace() {
+  const addr = document.getElementById('addr').value.trim();
+  const depth = document.getElementById('depth').value;
+  if (!addr) return;
+  document.getElementById('go').disabled = true;
+  loading = true;
+  statusEl.textContent = t('tracing', addr.slice(0, 14));
+  findingsEl.innerHTML = '';
+  try {
+    const r = await fetch('/api/trace?address=' + encodeURIComponent(addr) + '&depth=' + depth + '&max=60&lang=' + lang);
+    const data = await r.json();
+    if (data.error) { statusEl.textContent = t('request_failed', data.error); return; }
+    buildGraph(data.graph);
+    renderFindings(data.findings || []);
+    statusEl.textContent = t('done', nodes.length, edges.length);
+  } catch (e) {
+    statusEl.textContent = t('request_failed', e.message);
+  } finally {
+    loading = false;
+    document.getElementById('go').disabled = false;
+  }
+}
+
+function buildGraph(g) {
+  nodes = [];
+  edges = g.edges || [];
+  selected = null;
+  // static ring layout - deterministic, zero jitter
+  const byDepth = {};
+  for (const id in g.nodes) {
+    const n = g.nodes[id];
+    (byDepth[n.depth] = byDepth[n.depth] || []).push({ key: id, node: n });
+  }
+  const pos = {};
+  for (const depthStr in byDepth) {
+    const depth = parseInt(depthStr);
+    const group = byDepth[depthStr];
+    const radius = depth === 0 ? 0 : 170 * depth + Math.max(0, group.length - 12) * 9;
+    group.forEach((entry, i) => {
+      const angle = (i / group.length) * Math.PI * 2 + depth * 0.7;
+      pos[entry.key] = { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+    });
+  }
+  for (const id in g.nodes) {
+    const n = g.nodes[id];
+    nodes.push({
+      id: n.address, label: n.label, category: n.category,
+      depth: n.depth, outbound: n.outbound, inbound: n.inbound, chain: n.chain,
+      x: pos[id].x, y: pos[id].y,
+      r: n.address === g.root ? 13 : 5 + Math.min(7, Math.log10(1 + n.inbound + n.outbound) * 2)
+    });
+  }
+  view = { x: 0, y: 0, scale: 1 };
+  fitView();
+  saveState();
+}
+
+// fitView - frame the whole graph on load
+function fitView() {
+  if (!nodes.length) return;
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  for (const n of nodes) {
+    minX = Math.min(minX, n.x); maxX = Math.max(maxX, n.x);
+    minY = Math.min(minY, n.y); maxY = Math.max(maxY, n.y);
+  }
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const gw = Math.max(1, maxX - minX), gh = Math.max(1, maxY - minY);
+  view.scale = Math.min(w / (gw + 200), h / (gh + 200), 1.4);
+  view.x = w / 2 - (minX + maxX) / 2 * view.scale;
+  view.y = h / 2 - (minY + maxY) / 2 * view.scale;
+}
+
+function wts(x, y) { return [x * view.scale + view.x, y * view.scale + view.y]; }
+function stw(x, y) { return [(x - view.x) / view.scale, (y - view.y) / view.scale]; }
+
+let dragging = false, dragStart = null, moved = false, dragNode = null;
+
+canvas.addEventListener('mousedown', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  moved = false;
+  // grab a node to move it, otherwise pan the canvas
+  dragNode = nodeAt(mx, my);
+  if (!dragNode) {
+    dragging = true;
+    dragStart = { x: e.clientX - view.x, y: e.clientY - view.y };
+  }
+});
+addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  if (dragNode) {
+    const [wx, wy] = stw(mx, my);
+    if (Math.abs(dragNode.x - wx) + Math.abs(dragNode.y - wy) > 2) moved = true;
+    dragNode.x = wx;
+    dragNode.y = wy;
+    return;
+  }
+  if (!dragging) return;
+  const nx = e.clientX - dragStart.x, ny = e.clientY - dragStart.y;
+  if (Math.abs(nx - view.x) + Math.abs(ny - view.y) > 2) moved = true;
+  view.x = nx; view.y = ny;
+});
+addEventListener('mouseup', () => { dragging = false; dragNode = null; if (moved) saveState(); });
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const [wx, wy] = stw(mx, my);
+  const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+  view.scale = Math.max(0.08, Math.min(6, view.scale * factor));
+  view.x = mx - wx * view.scale;
+  view.y = my - wy * view.scale;
+}, { passive: false });
+
+function drawBackground(w, h) {
+  ctx.fillStyle = '#070708';
+  ctx.fillRect(0, 0, w, h);
+  // dot grid
+  ctx.fillStyle = 'rgba(255,46,46,0.035)';
+  const step = 42;
+  for (let x = step / 2; x < w; x += step) {
+    for (let y = step / 2; y < h; y += step) {
+      ctx.fillRect(x, y, 1.5, 1.5);
+    }
+  }
+  // soft red vignette in the center
+  const grad = ctx.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, Math.max(w, h) * 0.7);
+  grad.addColorStop(0, 'rgba(255,46,46,0.04)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+}
+
+function drawLoader(w, h) {
+  const cx = w / 2, cy = h / 2;
+  const r = 26;
+  ctx.strokeStyle = 'rgba(255,46,46,0.18)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#ff2e2e';
+  ctx.lineCap = 'butt';
+  ctx.beginPath();
+  const a0 = (tick / 18) % (Math.PI * 2);
+  ctx.arc(cx, cy, r, a0, a0 + Math.PI * 0.9);
+  ctx.stroke();
+  ctx.font = '11px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#7a7a80';
+  ctx.fillText(t('loading'), cx - 34, cy + r + 22);
+}
+
+function draw() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  drawBackground(w, h);
+  if (loading) { drawLoader(w, h); return; }
+  const idx = {};
+  nodes.forEach((n, i) => idx[n.id] = i);
+  const dense = nodes.length > 25;
+  // group parallel flows between the same pair so we can fan them out
+  const pairGroups = {};
+  for (const e of edges) {
+    const k = e.from + '>' + e.to;
+    (pairGroups[k] = pairGroups[k] || []).push(e);
+  }
+  for (const e of edges) {
+    const a = nodes[idx[e.from]], b = nodes[idx[e.to]];
+    if (!a || !b) continue;
+    const [ax, ay] = wts(a.x, a.y);
+    const [bx, by] = wts(b.x, b.y);
+    const group = pairGroups[e.from + '>' + e.to];
+    const gi = group.indexOf(e);
+    const offset = (gi - (group.length - 1) / 2) * 30 * view.scale;
+    const mx0 = (ax + bx) / 2, my0 = (ay + by) / 2;
+    const ang = Math.atan2(by - ay, bx - ax);
+    const cxp = mx0 + Math.cos(ang + Math.PI / 2) * offset;
+    const cyp = my0 + Math.sin(ang + Math.PI / 2) * offset;
+    // gradient edge fading into the target node color
+    const targetColor = COLORS[b.category] || COLORS.default;
+    const grad = ctx.createLinearGradient(ax, ay, bx, by);
+    grad.addColorStop(0, 'rgba(120,130,145,0.10)');
+    grad.addColorStop(1, targetColor + '55');
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = (1 + Math.min(3, Math.log10(1 + e.amount))) * Math.max(0.5, view.scale * 0.7);
+    // animated dashes show the direction of money
+    ctx.setLineDash([6, 8]);
+    ctx.lineDashOffset = -tick / 2.5;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo(cxp, cyp, bx, by);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // arrowhead at the curve end
+    const t = 0.92;
+    const px = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * cxp + t * t * bx;
+    const py = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * cyp + t * t * by;
+    const aang = Math.atan2(by - py, bx - px);
+    const ar = Math.max(3, b.r * view.scale) + 4;
+    const axh = bx - Math.cos(aang) * ar, ayh = by - Math.sin(aang) * ar;
+    ctx.fillStyle = targetColor + 'aa';
+    ctx.beginPath();
+    ctx.moveTo(axh, ayh);
+    ctx.lineTo(axh - 8 * Math.cos(aang - 0.42), ayh - 8 * Math.sin(aang - 0.42));
+    ctx.lineTo(axh - 8 * Math.cos(aang + 0.42), ayh - 8 * Math.sin(aang + 0.42));
+    ctx.fill();
+    // edge amounts only on small graphs
+    if (!dense) {
+      const lx = 0.25 * ax + 0.5 * cxp + 0.25 * bx;
+      const ly = 0.25 * ay + 0.5 * cyp + 0.25 * by;
+      pill(lx, ly, e.amount.toFixed(3) + ' ' + e.asset, '#8a929d');
+    }
+  }
+  for (const n of nodes) {
+    const [sx, sy] = wts(n.x, n.y);
+    const sr = Math.max(3, n.r * view.scale);
+    const color = COLORS[n.category] || COLORS.default;
+    // glow halo
+    ctx.shadowColor = color;
+    ctx.shadowBlur = n.category ? 18 : 8;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    // dark core for depth
+    ctx.fillStyle = 'rgba(8,9,12,0.55)';
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    if (selected === n) {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr + 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // investigator flag ring - survives panning and merging
+    if (n.marked) {
+      ctx.strokeStyle = n.marked;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr + 7, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // root gets an outer ring
+    if (n.depth === 0) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr + 5 + Math.sin(tick / 22) * 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // on dense graphs label only attributed nodes and the root
+    if (dense && !n.label && n.depth !== 0) continue;
+    const name = n.label || n.id.slice(0, 6) + '..' + n.id.slice(-4);
+    pill(sx + sr + 7, sy, name, n.label ? color : '#d7dce2');
+  }
+}
+
+// pill - rounded label chip with background for readability
+function pill(x, y, text, color) {
+  ctx.font = '10px "JetBrains Mono", monospace';
+  const w = ctx.measureText(text).width;
+  ctx.fillStyle = 'rgba(10,12,16,0.82)';
+  ctx.strokeStyle = 'rgba(120,130,145,0.25)';
+  ctx.lineWidth = 1;
+  roundRect(x - 4, y - 9, w + 10, 15, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.fillText(text, x + 1, y + 2.5);
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+canvas.onclick = e => {
+  if (moved) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const hit = nodeAt(mx, my);
+  if (!hit) {
+    // empty canvas click only clears the selection ring - panel content stays
+    selected = null;
+    return;
+  }
+  selected = hit;
+  renderNodeInfo(selected);
+};
+
+// renderNodeInfo - node click always lands on the live info tab
+function renderNodeInfo(n) {
+  currentNodeId = n.id;
+  showTab('info');
+}
+
+function nodeInfoHtml(n) {
+  let html = '<div class="addr">' + n.id + '</div>';
+  if (n.label) {
+    html += '<div class="label">' + n.label + ' [' + n.category + ']</div>';
+  } else {
+    html += '<div style="color:#555;font-size:11px">' + t('unknown_wallet') + '</div>';
+  }
+  html += '<div class="row"><b>' + t('chain') + '</b><span>' + n.chain + '</span></div>' +
+    '<div class="row"><b>' + t('depth') + '</b><span>' + n.depth + '</span></div>' +
+    '<div class="row"><b>' + t('inbound') + '</b><span>' + n.inbound.toFixed(8) + '</span></div>' +
+    '<div class="row"><b>' + t('outbound') + '</b><span>' + n.outbound.toFixed(8) + '</span></div>' +
+    '<div class="row"><b>explorer</b><span><a href="' + explorerURL(n.chain, n.id) + '" target="_blank" style="color:#35d0ff">' + t('open_explorer') + '</a></span></div>';
+  return html;
+}
+
+function showTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tabs .tab').forEach(el => el.classList.toggle('on', el.dataset.tab === tab));
+  if (tab === 'info') { renderInfoTab(); return; }
+  if (tab === 'profile') { renderProfileTab(); return; }
+  renderDossierTab();
+}
+
+// info tab - node details, its money links and live balance from the chain
+function renderInfoTab() {
+  if (!selected) {
+    nodeInfoEl.innerHTML = '<div class="hint">' + t('click_node') + '</div>';
+    return;
+  }
+  let html = nodeInfoHtml(selected);
+  html += connectionsHtml(selected);
+  const sc = tabCache[selected.id] ? tabCache[selected.id].scan : null;
+  if (sc) html += scanRows(sc);
+  nodeInfoEl.innerHTML = html;
+  if (!sc) fetchScan(selected);
+}
+
+// connectionsHtml - every flow touching this node: direction, counterparty, amounts
+function connectionsHtml(n) {
+  const rel = edges.filter(e => e.from === n.id || e.to === n.id);
+  if (!rel.length) return '';
+  let html = '<div style="margin-top:8px;color:#7a7a80;font-size:10px">' + t('connections') + '</div>';
+  const idx = {};
+  nodes.forEach(x => idx[x.id] = x);
+  for (const e of rel) {
+    const out = e.from === n.id;
+    const cp = out ? e.to : e.from;
+    const cpNode = idx[cp];
+    const cpName = cpNode && cpNode.label ? cpNode.label : cp;
+    html += '<div style="margin:5px 0;font-size:11px;line-height:1.5;word-break:break-all">' +
+      '<span style="color:' + (out ? '#ff8c1a' : '#9dff35') + ';font-weight:700">' + (out ? '→' : '←') + '</span> ' +
+      '<span style="color:#35d0ff">' + e.amount.toFixed(8) + ' ' + e.asset + '</span>' + usd(e.asset, e.amount) +
+      '<br><span style="color:#7a7a80">' + cpName + '</span></div>';
+  }
+  return html;
+}
+
+function scanRows(d) {
+  let html = '';
+  if (d.label) {
+    html += '<div class="row"><b>' + t('attribution') + '</b><span>' + d.label.name + '</span></div>';
+  }
+  if (d.info) {
+    html += '<div class="row"><b>' + t('balance') + '</b><span>' + d.info.balance.toFixed(6) + ' ' + d.info.asset + usd(d.info.asset, d.info.balance) + '</span></div>' +
+      '<div class="row"><b>' + t('txs') + '</b><span>' + d.info.tx_count + '</span></div>';
+  }
+  if (d.networks && d.networks.length) {
+    let total = 0;
+    for (const n of d.networks) {
+      html += '<div class="row"><b>' + n.chain + '</b><span>' + n.balance.toFixed(6) + ' ' + n.asset + usd(n.asset, n.balance) + '</span></div>';
+      total += (prices[n.asset] || 0) * n.balance;
+    }
+    if (total > 0) {
+      html += '<div class="row"><b>' + t('worth') + '</b><span style="color:#9dff35">$' + total.toLocaleString('en-US', { maximumFractionDigits: 2 }) + '</span></div>';
+    }
+  }
+  return html;
+}
+
+async function fetchScan(n) {
+  try {
+    const r = await fetch('/api/scan?address=' + encodeURIComponent(n.id));
+    const d = await r.json();
+    tabCache[n.id] = tabCache[n.id] || {};
+    tabCache[n.id].scan = d;
+    saveState();
+    if (selected === n && currentTab === 'info') renderInfoTab();
+  } catch (e) {}
+}
+
+// profile tab - rendered from raw data so language switches cleanly
+function renderProfileTab() {
+  const p = currentNodeId && tabCache[currentNodeId] ? tabCache[currentNodeId].profile : null;
+  if (!p || typeof p !== 'object') {
+    nodeInfoEl.innerHTML = '<div class="hint">' + t('hint_profile') + '</div>';
+    return;
+  }
+  nodeInfoEl.innerHTML = profileHtml(p);
+}
+
+function profileHtml(p) {
+  let html = '<div class="addr">' + p.address + '</div>';
+  if (p.ens) html += '<div class="label">ENS: ' + p.ens + '</div>';
+  html += '<div class="row"><b>' + t('entity') + '</b><span>' + ent(p.entity_type) + '</span></div>';
+  if (p.age_days) html += '<div class="row"><b>' + t('age') + '</b><span>' + p.age_days + ' ' + t('days') + '</span></div>';
+  if (p.balance !== undefined && p.asset) {
+    html += '<div class="row"><b>' + t('balance') + '</b><span>' + p.balance.toFixed(6) + ' ' + p.asset + usd(p.asset, p.balance) + '</span></div>';
+  }
+  if (p.timezone_hint) html += '<div class="row"><b>' + t('region') + '</b><span>' + regionOf(p) + '</span></div>';
+  if (p.first_funder) {
+    html += '<div class="row"><b>' + t('funder') + '</b><span style="word-break:break-all">' + p.first_funder + '</span></div>';
+  }
+  if (p.first_funder_name) {
+    html += '<div class="row"><b></b><span>' + p.first_funder_name + '</span></div>';
+  }
+  if (p.touchpoints && p.touchpoints.length) {
+    html += '<div style="margin-top:8px;color:#7a7a80;font-size:10px">' + t('touchpoints') + '</div>';
+    for (const tp of p.touchpoints) {
+      html += '<div class="row"><b>' + tp.category + '</b><span>' + tp.name + '</span></div>';
+    }
+  }
+  if (p.signals && p.signals.length) {
+    html += '<div style="margin-top:8px;color:#7a7a80;font-size:10px">' + t('signals') + '</div>';
+    for (const s of p.signals) {
+      const c = s.confidence === 'high' ? '#ff2e2e' : s.confidence === 'medium' ? '#ff8c1a' : '#9dff35';
+      html += '<div style="margin:6px 0;font-size:11px;line-height:1.5">' +
+        '<span style="color:' + c + ';font-weight:700">[' + s.confidence.toUpperCase() + ']</span> ' +
+        (lang === 'ru' && s.detail_ru ? s.detail_ru : s.detail) + '</div>';
+    }
+  }
+  return html;
+}
+
+// ent - entity type in the active language
+function ent(entity) {
+  if (lang !== 'ru') return entity || '?';
+  return { 'bot/service': 'бот/сервис', 'human': 'человек', 'unknown': 'неизвестно' }[entity] || entity || '?';
+}
+
+// regionOf - region hint in the active language
+function regionOf(b) {
+  if (lang === 'ru' && b.timezone_hint_ru) return b.timezone_hint_ru;
+  return b.timezone_hint;
+}
+
+// dossier tab - full report rendered from raw data
+function renderDossierTab() {
+  const d = currentNodeId && tabCache[currentNodeId] ? tabCache[currentNodeId].dossier : null;
+  if (!d || typeof d !== 'object') {
+    nodeInfoEl.innerHTML = '<div class="hint">' + t('hint_dossier') + '</div>';
+    return;
+  }
+  nodeInfoEl.innerHTML = dossierHtml(d);
+}
+
+function dossierHtml(d) {
+  const b = d.base || {};
+  let html = '<div class="addr">' + (b.address || '') + '</div>';
+  if (b.ens) html += '<div class="label">ENS: ' + b.ens + '</div>';
+  html += '<div class="row"><b>' + t('entity') + '</b><span>' + ent(b.entity_type) + '</span></div>';
+  if (b.balance !== undefined && b.asset) {
+    html += '<div class="row"><b>' + t('balance') + '</b><span>' + b.balance.toFixed(6) + ' ' + b.asset + usd(b.asset, b.balance) + '</span></div>';
+  }
+  if (b.timezone_hint) html += '<div class="row"><b>' + t('region') + '</b><span>' + regionOf(b) + '</span></div>';
+
+  const flows = (title, list) => {
+    if (!list || !list.length) return '';
+    let h = '<div style="margin-top:8px;color:#7a7a80;font-size:10px">' + title + '</div>';
+    for (const f of list) {
+      h += '<div class="row"><b>' + f.total.toFixed(4) + ' ' + f.asset + usd(f.asset, f.total) + '</b><span style="word-break:break-all">' +
+        (f.label ? f.label + '<br>' : '') + f.counterparty + '</span></div>';
+    }
+    return h;
+  };
+  html += flows(t('origin'), d.top_sources);
+  html += flows(t('destination'), d.top_dests);
+
+  if (d.mixer_findings && d.mixer_findings.length) {
+    html += '<div style="margin-top:8px;color:#ff8c1a;font-size:10px">' + t('laundering') + '</div>';
+    for (const m of d.mixer_findings) {
+      html += '<div style="margin:6px 0;font-size:11px;line-height:1.5;color:#ff8c1a">' + m + '</div>';
+    }
+  }
+  if (d.funding_chain && d.funding_chain.length) {
+    html += '<div style="margin-top:8px;color:#ff2e2e;font-size:10px">' + t('fundchain') + '</div>';
+    for (const h of d.funding_chain) {
+      html += '<div style="margin:5px 0;font-size:11px;line-height:1.5;word-break:break-all">' + t('hop') + ' ' + h.hop + ': ' +
+        h.address +
+        (h.label ? ' <span style="color:#ff2e2e;font-weight:700">' + h.label + '</span>' : '') + '</div>';
+    }
+  }
+  if (d.social_pivots && d.social_pivots.length) {
+    html += '<div style="margin-top:8px;color:#7a7a80;font-size:10px">' + t('pivots') + '</div>' +
+      '<div style="font-size:10px;color:#555;margin-bottom:4px">' + t('pivots_hint') + '</div>';
+    for (const pv of d.social_pivots) {
+      html += '<div style="margin:4px 0;font-size:11px"><a href="' + pv.url + '" target="_blank" style="color:#35d0ff">' + pv.name + '</a></div>';
+    }
+  }
+  if (!html.includes('class="row"')) {
+    html += '<div style="font-size:11px;color:#555;margin-top:8px">' + t('no_data') + '</div>';
+  }
+  return html;
+}
+
+document.querySelectorAll('.tabs .tab').forEach(el => {
+  el.onclick = () => showTab(el.dataset.tab);
+});
+
+// panel resize - grab the left edge and pull
+const sidebar = document.getElementById('sidebar');
+const resizeHandle = document.getElementById('panel-resize');
+let resizing = false;
+resizeHandle.addEventListener('mousedown', e => {
+  resizing = true;
+  resizeHandle.classList.add('on');
+  e.preventDefault();
+});
+addEventListener('mousemove', e => {
+  if (!resizing) return;
+  const w = window.innerWidth - e.clientX;
+  sidebar.style.width = Math.max(240, Math.min(window.innerWidth * 0.65, w)) + 'px';
+  resize();
+});
+addEventListener('mouseup', () => {
+  resizing = false;
+  resizeHandle.classList.remove('on');
+});
+
+// csv export - the whole trace as a spreadsheet
+document.getElementById('export-csv').onclick = () => {
+  if (!nodes.length && !edges.length) {
+    statusEl.textContent = t('nothing_export');
+    return;
+  }
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  let csv = 'type,from,to,amount,asset,chain,count,label,category\n';
+  for (const e of edges) {
+    csv += ['edge', q(e.from), q(e.to), e.amount, q(e.asset), q(e.chain), e.count, '', ''].join(',') + '\n';
+  }
+  for (const n of nodes) {
+    csv += ['node', q(n.id), '', '', '', q(n.chain), '', q(n.label || ''), q(n.category || '')].join(',') + '\n';
+  }
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'chainhound-export.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  statusEl.textContent = t('exported');
+};
+
+// clear - wipe the whole workspace
+document.getElementById('clear-all').onclick = () => {
+  nodes = [];
+  edges = [];
+  selected = null;
+  currentNodeId = null;
+  Object.keys(tabCache).forEach(k => delete tabCache[k]);
+  dropState();
+  renderFindings([]);
+  showTab('info');
+  statusEl.textContent = t('cleared');
+};
+
+function renderFindings(list) {
+  lastFindings = list;
+  if (!list || !list.length) {
+    findingsEl.innerHTML = '<div class="finding low">' + t('no_patterns') + '</div>';
+    return;
+  }
+  const SEV_RU = { high: 'ВЫСОКИЙ', medium: 'СРЕДНИЙ', low: 'НИЗКИЙ' };
+  const TYPE_RU = {
+    'mixer-exposure': 'контакт с миксером',
+    'peel-chain': 'peel-цепочка',
+    'equal-amounts': 'одинаковые суммы',
+    'common-funder': 'общий фандер',
+    'consolidation': 'консолидация',
+    'exchange-exit': 'выход на биржу'
+  };
+  findingsEl.innerHTML = list.map(f => {
+    const sev = lang === 'ru' ? (SEV_RU[f.severity] || f.severity) : f.severity;
+    const type = lang === 'ru' ? (TYPE_RU[f.type] || f.type) : f.type;
+    const detail = lang === 'ru' && f.detail_ru ? f.detail_ru : f.detail;
+    return '<div class="finding ' + f.severity + '"><span class="sev">' + sev +
+      ' - ' + type + '</span><br><span class="fdetail">' + detail + '</span></div>';
+  }).join('');
+}
+
+// context menu - right click actions on nodes and canvas
+const ctxmenu = document.getElementById('ctxmenu');
+let menuNode = null;
+
+const EXPLORERS = {
+  bitcoin: 'https://mempool.space/address/',
+  solana: 'https://solscan.io/account/',
+  tron: 'https://tronscan.org/#/address/',
+  ethereum: 'https://etherscan.io/address/',
+  bsc: 'https://bscscan.com/address/',
+  polygon: 'https://polygonscan.com/address/',
+  arbitrum: 'https://arbiscan.io/address/',
+  optimism: 'https://optimistic.etherscan.io/address/',
+  base: 'https://basescan.org/address/',
+  evm: 'https://etherscan.io/address/'
+};
+function explorerURL(chain, addr) {
+  return (EXPLORERS[chain] || EXPLORERS.evm) + addr;
+}
+
+function nodeAt(mx, my) {
+  for (const n of nodes) {
+    const [sx, sy] = wts(n.x, n.y);
+    const sr = Math.max(3, n.r * view.scale);
+    const dx = sx - mx, dy = sy - my;
+    if (dx * dx + dy * dy < (sr + 6) * (sr + 6)) return n;
+  }
+  return null;
+}
+
+function showMenu(x, y, html) {
+  ctxmenu.innerHTML = html;
+  ctxmenu.style.display = 'block';
+  const wrap = document.getElementById('canvas-wrap');
+  const mw = ctxmenu.offsetWidth, mh = ctxmenu.offsetHeight;
+  ctxmenu.style.left = Math.min(x, wrap.clientWidth - mw - 8) + 'px';
+  ctxmenu.style.top = Math.min(y, wrap.clientHeight - mh - 8) + 'px';
+}
+function hideMenu() { ctxmenu.style.display = 'none'; }
+
+canvas.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  menuNode = nodeAt(mx, my);
+  if (menuNode) {
+    const short = menuNode.id.slice(0, 10) + '...' + menuNode.id.slice(-6);
+    showMenu(mx, my,
+      '<div class="head">' + short + (menuNode.label ? '<br>' + menuNode.label : '') + '</div>' +
+      '<div class="item" data-act="expand">' + t('m_expand') + ' <span class="key">' + t('k_deeper') + '</span></div>' +
+      '<div class="item" data-act="profile">' + t('m_profile') + ' <span class="key">' + t('k_who') + '</span></div>' +
+      '<div class="item" data-act="deanon">' + t('m_deanon') + ' <span class="key">' + t('k_deanon') + '</span></div>' +
+      '<div class="item" data-act="root">' + t('m_root') + ' <span class="key">' + t('k_root') + '</span></div>' +
+      '<div class="sep"></div>' +
+      '<div class="item" data-act="copy">' + t('m_copy') + ' <span class="key">' + t('k_copy') + '</span></div>' +
+      '<div class="item" data-act="explorer">' + t('m_explorer') + ' <span class="key">' + t('k_explorer') + '</span></div>' +
+      '<div class="sep"></div>' +
+      '<div class="item" data-act="mark-red">' + t('m_mark_red') + ' <span class="key">' + t('k_red') + '</span></div>' +
+      '<div class="item" data-act="mark-yellow">' + t('m_mark_yellow') + ' <span class="key">' + t('k_yellow') + '</span></div>' +
+      '<div class="item" data-act="unmark">' + t('m_unmark') + ' <span class="key">' + t('k_clear') + '</span></div>'
+    );
+  } else {
+    showMenu(mx, my,
+      '<div class="head">' + t('canvas_head') + '</div>' +
+      '<div class="item" data-act="fit">' + t('fit') + ' <span class="key">' + t('k_fit') + '</span></div>' +
+      '<div class="item" data-act="reset">' + t('reset') + ' <span class="key">' + t('k_reset') + '</span></div>'
+    );
+  }
+});
+addEventListener('click', e => {
+  if (!ctxmenu.contains(e.target)) hideMenu();
+});
+
+ctxmenu.addEventListener('click', async e => {
+  const item = e.target.closest('.item');
+  if (!item) return;
+  const act = item.dataset.act;
+  hideMenu();
+  if (act === 'fit') { fitView(); return; }
+  if (act === 'reset') { view.scale = 1; fitView(); return; }
+  if (!menuNode) return;
+  if (act === 'copy') {
+    navigator.clipboard.writeText(menuNode.id);
+    statusEl.textContent = t('copied', menuNode.id.slice(0, 14) + '...');
+  }
+  if (act === 'mark-red' || act === 'mark-yellow') {
+    menuNode.marked = act === 'mark-red' ? '#ff2e2e' : '#ffd32e';
+    statusEl.textContent = t('marked', menuNode.id.slice(0, 14) + '...');
+    saveState();
+  }
+  if (act === 'unmark') {
+    menuNode.marked = null;
+    statusEl.textContent = t('unmarked', menuNode.id.slice(0, 14) + '...');
+    saveState();
+  }
+  if (act === 'explorer') {
+    window.open(explorerURL(menuNode.chain, menuNode.id), '_blank');
+  }
+  if (act === 'root') {
+    document.getElementById('addr').value = menuNode.id;
+    runTrace();
+  }
+  if (act === 'expand') {
+    await expandNode(menuNode);
+  }
+  if (act === 'profile') {
+    await showProfile(menuNode);
+  }
+  if (act === 'deanon') {
+    await showDeanon(menuNode);
+  }
+});
+
+// showDeanon - full dossier panel: funding chain, flows, mixer ID, pivots
+async function showDeanon(node) {
+  currentNodeId = node.id;
+  showTab('dossier');
+  nodeInfoEl.innerHTML = '<div class="addr">' + node.id + '</div><div>' + t('building_dossier') + '</div>';
+  try {
+    await loadPrices();
+    const r = await fetch('/api/deanon?address=' + encodeURIComponent(node.id));
+    const d = await r.json();
+    if (d.error) {
+      nodeInfoEl.innerHTML = '<div class="addr">' + node.id + '</div><div>' + t('dossier_failed', d.error) + '</div>';
+      return;
+    }
+    tabCache[node.id] = tabCache[node.id] || {};
+    tabCache[node.id].dossier = d;
+    renderDossierTab();
+    saveState();
+  } catch (err) {
+    nodeInfoEl.innerHTML = '<div class="addr">' + node.id + '</div><div>' + t('dossier_failed', err.message) + '</div>';
+  }
+}
+
+// showProfile - holder identification panel for the node
+async function showProfile(node) {
+  currentNodeId = node.id;
+  showTab('profile');
+  nodeInfoEl.innerHTML = '<div class="addr">' + node.id + '</div><div>' + t('building_profile') + '</div>';
+  try {
+    const r = await fetch('/api/profile?address=' + encodeURIComponent(node.id));
+    const p = await r.json();
+    if (p.error && !p.signals) {
+      nodeInfoEl.innerHTML = '<div class="addr">' + node.id + '</div><div>' + t('profile_failed', p.error) + '</div>';
+      return;
+    }
+    tabCache[node.id] = tabCache[node.id] || {};
+    tabCache[node.id].profile = p;
+    renderProfileTab();
+    saveState();
+  } catch (err) {
+    nodeInfoEl.innerHTML = '<div class="addr">' + node.id + '</div><div>' + t('profile_failed', err.message) + '</div>';
+  }
+}
+
+// expandNode - pull one more hop from this node into the live graph
+async function expandNode(node) {
+  statusEl.textContent = t('expanding', node.id.slice(0, 14));
+  try {
+    const r = await fetch('/api/trace?address=' + encodeURIComponent(node.id) + '&depth=1&max=25&lang=' + lang);
+    const data = await r.json();
+    if (data.error) { statusEl.textContent = t('request_failed', data.error); return; }
+    mergeGraph(data.graph, node);
+    renderFindings(data.findings || []);
+    // panel follows the action - show what we just expanded
+    selected = node;
+    renderNodeInfo(node);
+    statusEl.textContent = t('expanded', nodes.length, edges.length, node.id.slice(0, 10));
+  } catch (err) {
+    statusEl.textContent = t('expand_failed', err.message);
+  }
+}
+
+// mergeGraph - fuse a one-hop subgraph into the current canvas state
+function mergeGraph(g, around) {
+  if (!g || !g.nodes) return;
+  const have = {};
+  nodes.forEach(n => have[n.id] = n);
+  // place fresh nodes on a ring around the expanded node
+  const fresh = [];
+  for (const id in g.nodes) {
+    if (have[id]) continue;
+    const n = g.nodes[id];
+    const node = {
+      id: n.address, label: n.label, category: n.category,
+      depth: around.depth, outbound: n.outbound, inbound: n.inbound, chain: n.chain,
+      x: around.x, y: around.y,
+      r: 5 + Math.min(7, Math.log10(1 + n.inbound + n.outbound) * 2)
+    };
+    fresh.push(node);
+    nodes.push(node);
+    have[node.id] = node;
+  }
+  fresh.forEach((n, i) => {
+    const angle = (i / fresh.length) * Math.PI * 2 + 0.5;
+    const radius = 190 + fresh.length * 3;
+    n.x = around.x + Math.cos(angle) * radius;
+    n.y = around.y + Math.sin(angle) * radius;
+  });
+  // fuse edges - aggregate repeats
+  const edgeKey = e => e.from + '|' + e.to + '|' + e.asset;
+  const haveEdge = {};
+  edges.forEach(e => haveEdge[edgeKey(e)] = e);
+  for (const e of (g.edges || [])) {
+    const k = edgeKey(e);
+    if (haveEdge[k]) {
+      haveEdge[k].amount += e.amount;
+      haveEdge[k].count += e.count;
+    } else {
+      edges.push(e);
+      haveEdge[k] = e;
+    }
+  }
+  saveState();
+}
+// restore last session only after every variable exists
+loadState();
+</script>
+</body>
+</html>
