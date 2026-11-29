@@ -1,11 +1,10 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package main
 
 import (
 	"fmt"
 	"os"
+
+	"github.com/d3xm0s/chainhound/internal/safe"
 )
 
 const banner = `
@@ -15,32 +14,41 @@ const banner = `
 / /___/ / / / /_/ /   / / / / / / / / /_/ / /_/ / / / / /_/ /
 \____/_/ /_/\__,_/   /_/_/ /_/_/ /_/\____/\__,_/_/ /_/\__,_/
 
-  multi-chain investigation engine - v1.0
-  by d3xm0s <null0x1sec@proton.me>
+  multi-chain investigation engine - v` + version + `
 `
+
+// version - release of the command line engine
+const version = "1.1"
 
 func usage() {
 	fmt.Print(banner)
 	fmt.Print(`Usage: chainhound <command> [flags]
 
 Commands:
-  scan     address recon - balances across chains, attribution, risk tags
-  trace    follow the money - builds the fund flow graph hop by hop
-  cluster  group BTC addresses controlled by one entity (common-input)
-  profile  holder identification - funding source, KYC levers, timezone, ENS
-  deanon   full dossier - money origin/destination, mixer ID, funding chain, OSINT pivots
-  watch    monitor an address 24/7, alert on any movement
-  report   full case report in markdown with graph and findings
-  serve    web dashboard with interactive graph
-  archive  preserve web evidence on Wayback and Archive.today
+  scan         address recon - balances across chains, attribution, risk tags
+  trace        follow the money - builds the fund flow graph hop by hop
+  cluster      find BTC addresses observed spending together (common-input)
+  profile      sampled address profile - observed funding, activity and ENS
+  deanon       sampled dossier - flows, funding chain, labels and OSINT pivots
+  risk         illicit exposure score - sanctioned/mixer/exploit proximity, 0-100
+  demix        Tornado Cash candidate ranking - observed amount and timing
+  fingerprint  compare observed wallet activity patterns
+  watch        poll recent transfers and report newly observed movements
+  report       full case report in markdown with graph and findings
+  serve        web dashboard with interactive graph
+  archive      submit to Wayback or find an existing snapshot with -lookup
 
 Examples:
   chainhound scan 0x098B716B8Aaf21512996dC57EB0615e2383E2f96
   chainhound trace bc1qxy... -depth 2 -max 60
+  chainhound risk 0x7549... -depth 2
+  chainhound demix 0x098B...
+  chainhound fingerprint 0xaaa... -compare 0xbbb...
   chainhound watch 0x3cff... -interval 30s
   chainhound report 0x098B... -name lazarus-case -depth 2
   chainhound serve -listen 127.0.0.1:8080
 `)
+	fmt.Print(platformUsage)
 }
 
 func main() {
@@ -60,6 +68,12 @@ func main() {
 		err = cmdProfile(os.Args[2:])
 	case "deanon":
 		err = cmdDeanon(os.Args[2:])
+	case "risk":
+		err = cmdRisk(os.Args[2:])
+	case "demix":
+		err = cmdDemix(os.Args[2:])
+	case "fingerprint":
+		err = cmdFingerprint(os.Args[2:])
 	case "watch":
 		err = cmdWatch(os.Args[2:])
 	case "report":
@@ -70,13 +84,19 @@ func main() {
 		err = cmdArchive(os.Args[2:])
 	case "-h", "--help", "help":
 		usage()
+	case "version", "-v", "-version", "--version":
+		fmt.Printf("chainhound v%s\n", version)
 	default:
-		fmt.Fprintf(os.Stderr, "unknown command: %s\n\n", os.Args[1])
+		if run, ok := platformCommands[os.Args[1]]; ok {
+			err = run(os.Args[2:])
+			break
+		}
+		fmt.Fprintf(os.Stderr, "unknown command: %s\n\n", safe.TerminalText(os.Args[1]))
 		usage()
 		os.Exit(1)
 	}
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		fmt.Fprintf(os.Stderr, "error: %s\n", safe.TerminalText(err.Error()))
 		os.Exit(1)
 	}
 }

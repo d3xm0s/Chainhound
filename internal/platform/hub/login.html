@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Chainhound - Sign in</title>
+<link rel="icon" href="/hub/assets/icon.svg">
+<link rel="stylesheet" href="/hub/assets/login.css">
+</head>
+<body>
+<main class="gate">
+  <div class="langs" role="group" aria-label="Language">
+    <button type="button" id="lang-en">EN</button><button type="button" id="lang-ru">RU</button>
+  </div>
+  <h1 class="logo">CHAINHOUND</h1>
+  <p class="sub" id="sub">investigation hub</p>
+  <form id="form" class="card" autocomplete="off" novalidate>
+    <label for="password" id="label">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" required autofocus>
+    <button type="submit" id="submit">SIGN IN</button>
+    <p class="msg" id="msg" role="alert" hidden></p>
+  </form>
+  <p class="hint warn" id="plain" hidden></p>
+  <noscript><p class="hint warn">Signing in needs JavaScript.</p></noscript>
+</main>
+<script src="/hub/assets/login.js"></script>
+</body>
+</html>

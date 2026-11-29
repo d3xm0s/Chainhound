@@ -1,18 +1,15 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package main
 
 import (
 	"flag"
 	"fmt"
+	"slices"
 
 	"github.com/d3xm0s/chainhound/internal/chains"
 	"github.com/d3xm0s/chainhound/internal/osint"
 )
 
-// cmdCluster - common-input heuristic on BTC
-// addresses spent together as inputs of one transaction share one private key holder
+// cmdCluster lists Bitcoin addresses observed as co-inputs with the subject.
 func cmdCluster(args []string) error {
 	fs := flag.NewFlagSet("cluster", flag.ExitOnError)
 	maxTx := fs.Int("tx", 25, "transactions to analyze")
@@ -20,69 +17,34 @@ func cmdCluster(args []string) error {
 	if fs.NArg() < 1 {
 		return fmt.Errorf("usage: chainhound cluster <btc address> [-tx N]")
 	}
-	addr := fs.Arg(0)
+	addr := chains.UserAddress(fs.Arg(0))
 	if chains.Detect(addr) != "bitcoin" {
 		return fmt.Errorf("cluster works on bitcoin addresses (common-input heuristic)")
 	}
 
 	btc := &chains.BTC{}
-	transfers, err := btc.Transfers(addr, *maxTx)
-	if err != nil {
-		return fmt.Errorf("fetch failed: %w", err)
+	if *maxTx < 1 {
+		return fmt.Errorf("tx must be positive")
 	}
-	if len(transfers) == 0 {
+	ids, coverage := btc.TransactionIDs(addr, *maxTx)
+	if coverage.Failed > 0 {
+		if len(ids) == 0 {
+			return fmt.Errorf("fetch failed: %s", coverage.Failures[0].Error)
+		}
+		printCLI("[cluster] partial transaction history: %s\n", coverage.Failures[0].Error)
+	}
+	printReadLimits(coverage)
+	if len(ids) == 0 {
 		fmt.Println("[cluster] no transactions found for this address")
 		return nil
 	}
 
-	// union-find over co-spent inputs
-	parent := map[string]string{}
-	var find func(string) string
-	find = func(a string) string {
-		if parent[a] != a {
-			parent[a] = find(parent[a])
-		}
-		return parent[a]
+	members, analyzed, failed := clusterMembers(addr, ids, btc.TxInputs)
+	fmt.Printf("[cluster] checked inputs for %d transactions\n", analyzed)
+	if failed > 0 {
+		fmt.Printf("[cluster] partial results: inputs unavailable for %d transactions\n", failed)
 	}
-	union := func(a, b string) {
-		ra, rb := find(a), find(b)
-		if ra != rb {
-			parent[rb] = ra
-		}
-	}
-	parent[addr] = addr
-
-	seenTx := map[string]bool{}
-	for _, t := range transfers {
-		if seenTx[t.TxID] {
-			continue
-		}
-		seenTx[t.TxID] = true
-		inputs, err := btc.TxInputs(t.TxID)
-		if err != nil {
-			continue
-		}
-		if len(inputs) < 2 {
-			continue
-		}
-		for _, in := range inputs {
-			if _, ok := parent[in]; !ok {
-				parent[in] = in
-			}
-			union(addr, in)
-		}
-	}
-
-	root := find(addr)
-	var members []string
-	for a := range parent {
-		if find(a) == root {
-			members = append(members, a)
-		}
-	}
-
-	fmt.Printf("[cluster] analyzed %d transactions\n", len(seenTx))
-	fmt.Printf("[cluster] entity cluster: %d addresses controlled by the same key holder\n\n", len(members))
+	fmt.Printf("[cluster] common-input heuristic: %d co-spent addresses\n\n", len(members)-1)
 	for _, m := range members {
 		tag := ""
 		if l, ok := osint.Lookup(m); ok {
@@ -92,7 +54,39 @@ func cmdCluster(args []string) error {
 		if m == addr {
 			mark = "* "
 		}
-		fmt.Printf("  %s%s%s\n", mark, m, tag)
+		printCLI("  %s%s%s\n", mark, m, tag)
 	}
 	return nil
+}
+
+func clusterMembers(addr string, ids []string, fetchInputs func(string) ([]string, error)) (members []string, analyzed, failed int) {
+	seenTx := map[string]bool{}
+	coInputs := map[string]bool{}
+	for _, id := range ids {
+		if id == "" || seenTx[id] {
+			continue
+		}
+		seenTx[id] = true
+		inputs, err := fetchInputs(id)
+		if err != nil {
+			failed++
+			continue
+		}
+		analyzed++
+		if !slices.Contains(inputs, addr) {
+			continue
+		}
+		for _, input := range inputs {
+			if input != "" && input != addr {
+				coInputs[input] = true
+			}
+		}
+	}
+
+	members = []string{addr}
+	for input := range coInputs {
+		members = append(members, input)
+	}
+	slices.Sort(members[1:])
+	return members, analyzed, failed
 }

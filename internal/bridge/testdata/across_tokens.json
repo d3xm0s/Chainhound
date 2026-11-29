@@ -1,0 +1,29 @@
+[
+ {
+  "symbol": "WETH",
+  "chainId": 1,
+  "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+  "isNative": false,
+  "l1TokenAddress": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+  "name": "Wrapped Ether",
+  "decimals": 18
+ },
+ {
+  "symbol": "ETH",
+  "chainId": 1,
+  "address": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+  "isNative": true,
+  "l1TokenAddress": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+  "name": "Ether",
+  "decimals": 18
+ },
+ {
+  "symbol": "WETH",
+  "chainId": 137,
+  "address": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+  "isNative": false,
+  "l1TokenAddress": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+  "name": "Wrapped Ether",
+  "decimals": 18
+ }
+]

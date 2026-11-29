@@ -1,17 +1,18 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package watch
 
 import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/d3xm0s/chainhound/internal/chains"
 	"github.com/d3xm0s/chainhound/internal/osint"
+	"github.com/d3xm0s/chainhound/internal/safe"
+	"github.com/d3xm0s/chainhound/internal/store"
 )
 
 // Options - watcher behaviour
@@ -28,24 +29,68 @@ type Alert struct {
 	Message string
 }
 
-// Run - poll the address and fire alerts on any new movement
+// transferKey identifies a movement without relying on a single transaction ID.
+// The adapter contract does not expose a stable event index for every chain.
+type transferKey struct {
+	chain   string
+	txID    string
+	eventID string
+	from    string
+	to      string
+	asset   string
+	amount  float64
+}
+
+type transferTracker map[transferKey]int
+
+func (seen transferTracker) observe(transfers []chains.Transfer) []chains.Transfer {
+	batch := make(map[transferKey]int, len(transfers))
+	var fresh []chains.Transfer
+	for _, transfer := range transfers {
+		key := transferKey{chain: transfer.Chain, txID: transfer.TxID, eventID: transfer.EventID}
+		if key.eventID == "" {
+			key.from = chains.CanonicalAddress(transfer.From)
+			key.to = chains.CanonicalAddress(transfer.To)
+			key.asset = transfer.AssetID
+			if key.asset == "" {
+				key.asset = transfer.Asset
+			}
+			key.amount = transfer.Amount
+			batch[key]++
+		} else {
+			batch[key] = 1
+		}
+		if batch[key] > seen[key] {
+			fresh = append(fresh, transfer)
+			seen[key] = batch[key]
+		}
+	}
+	return fresh
+}
+
+// Run - poll recent activity and report changes observed during this session.
 func Run(addr string, opts Options) error {
+	if opts.Interval <= 0 {
+		return fmt.Errorf("watch interval must be positive")
+	}
+	typed := strings.TrimSpace(addr)
+	addr = chains.UserAddress(addr)
 	chain := chains.Detect(addr)
 	if chain == "" {
-		return fmt.Errorf("unrecognized address format: %s", addr)
+		return fmt.Errorf("unrecognized address format: %s", typed)
 	}
 	adapter := chains.AdapterFor(chain)
 	if adapter == nil {
 		return fmt.Errorf("no adapter for chain: %s", chain)
 	}
 
-	if l, ok := osint.Lookup(addr); ok {
+	if l, ok := osint.LookupOnChain(addr, chain); ok {
 		fmt.Printf("[watch] address is attributed: %s [%s]\n", l.Name, l.Category)
 	}
 
 	var logf *os.File
 	if opts.LogFile != "" {
-		f, err := os.OpenFile(opts.LogFile, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
+		f, err := store.OpenPrivateAppend(opts.LogFile)
 		if err != nil {
 			return err
 		}
@@ -54,78 +99,91 @@ func Run(addr string, opts Options) error {
 	}
 
 	emit := func(msg string) {
-		line := fmt.Sprintf("[%s] %s", time.Now().Format("2006-01-02 15:04:05"), msg)
+		line := fmt.Sprintf("[%s] %s", time.Now().Format("2006-01-02 15:04:05"), safe.TerminalText(msg))
 		fmt.Println(line)
 		if logf != nil {
 			fmt.Fprintln(logf, line)
 		}
 	}
 
-	info, err := adapter.Info(addr)
-	if err != nil {
-		return fmt.Errorf("initial fetch failed: %w", err)
-	}
-	lastTxCount := info.TxCount
-	lastBalance := info.Balance
-	seenTx := map[string]bool{}
-	initial, _ := adapter.Transfers(addr, 25)
-	for _, t := range initial {
-		seenTx[t.TxID] = true
-	}
-	emit(fmt.Sprintf("watching %s on %s - balance %.6f %s, %d txs, interval %s",
-		addr, chain, info.Balance, info.Asset, info.TxCount, opts.Interval))
-
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(stop)
 	ticker := time.NewTicker(opts.Interval)
 	defer ticker.Stop()
 
-	for {
-		select {
-		case <-stop:
-			emit("watcher stopped")
-			return nil
-		case <-ticker.C:
+	const transferWindow = 25
+	readTransfers := func() ([]chains.Transfer, bool) {
+		transfers, coverage := chains.ReadTransfers(adapter, addr, transferWindow)
+		if coverage.Failed > 0 {
+			firstFailure := coverage.Failures[0]
+			emit(fmt.Sprintf("transfer sources available %d/%d, %s %s: %s",
+				coverage.Succeeded, coverage.Attempted, firstFailure.Chain, firstFailure.Source, firstFailure.Error))
 		}
-
+		return transfers, coverage.Succeeded > 0
+	}
+	seen := make(transferTracker)
+	initialHistory := false
+	var lastInfo *chains.AddressInfo
+	emit(fmt.Sprintf("watching %s on %s, interval %s", addr, chain, opts.Interval))
+	for {
 		info, err := adapter.Info(addr)
 		if err != nil {
-			emit(fmt.Sprintf("fetch error: %v", err))
-			continue
-		}
-		if info.TxCount != lastTxCount {
-			emit(fmt.Sprintf("ALERT: tx count changed %d -> %d", lastTxCount, info.TxCount))
-			lastTxCount = info.TxCount
-		}
-		if info.Balance != lastBalance {
-			emit(fmt.Sprintf("ALERT: balance changed %.6f -> %.6f %s", lastBalance, info.Balance, info.Asset))
-			lastBalance = info.Balance
+			emit(fmt.Sprintf("address info fetch error: %v", err))
+		} else if lastInfo == nil {
+			lastInfo = info
+			if info.Asset != "" {
+				emit(fmt.Sprintf("initial balance %.6f %s", info.Balance, info.Asset))
+			}
+		} else {
+			if !info.TxCountUnavailable && !lastInfo.TxCountUnavailable && info.TxCount != lastInfo.TxCount {
+				emit(fmt.Sprintf("ALERT: tx count changed %d -> %d", lastInfo.TxCount, info.TxCount))
+			}
+			if info.Asset != "" && info.Asset == lastInfo.Asset && info.Chain == lastInfo.Chain && info.Balance != lastInfo.Balance {
+				emit(fmt.Sprintf("ALERT: balance changed %.6f -> %.6f %s", lastInfo.Balance, info.Balance, info.Asset))
+			}
+			lastInfo = info
 		}
 
-		transfers, err := adapter.Transfers(addr, 25)
-		if err != nil {
-			continue
-		}
-		for _, t := range transfers {
-			if seenTx[t.TxID] {
-				continue
+		transfers, available := readTransfers()
+		var fresh []chains.Transfer
+		if available {
+			fresh = seen.observe(transfers)
+			if !initialHistory {
+				fresh = nil
+				initialHistory = true
+				emit("initial transfer history loaded")
 			}
-			seenTx[t.TxID] = true
+		}
+		for _, t := range fresh {
 			if t.Amount < opts.MinAmount {
 				continue
 			}
 			dir := "OUT"
 			counterparty := t.To
-			if t.To == addr {
+			if chains.CanonicalAddress(t.To) == addr {
 				dir = "IN "
 				counterparty = t.From
 			}
 			tag := ""
-			if l, ok := osint.Lookup(counterparty); ok {
+			if l, ok := osint.LookupOnChain(counterparty, t.Chain); ok {
 				tag = fmt.Sprintf(" [%s: %s]", l.Category, l.Name)
 			}
-			emit(fmt.Sprintf("ALERT: %s %.6f %s %s %s%s (tx %s)",
-				dir, t.Amount, t.Asset, directionWord(dir), counterparty, tag, t.TxID))
+			amount := t.AmountExact
+			if amount == "" {
+				amount = strconv.FormatFloat(t.Amount, 'f', -1, 64)
+			}
+			if counterparty == "" {
+				counterparty = "unknown"
+			}
+			emit(fmt.Sprintf("ALERT: %s %s %s %s %s%s (%s tx %s)",
+				dir, amount, t.Asset, directionWord(dir), counterparty, tag, t.Chain, t.TxID))
+		}
+		select {
+		case <-stop:
+			emit("watcher stopped")
+			return nil
+		case <-ticker.C:
 		}
 	}
 }

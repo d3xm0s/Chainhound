@@ -1,0 +1,99 @@
+{
+ "operations": [
+  {
+   "id": "5/000000000000000000000000337868e39d984aff7bd8b9f0668cc35d7d2d76c8/2379",
+   "emitterChain": 5,
+   "emitterAddress": {
+    "hex": "000000000000000000000000337868e39d984aff7bd8b9f0668cc35d7d2d76c8",
+    "native": "0x337868e39d984aff7bd8b9f0668cc35d7d2d76c8"
+   },
+   "sequence": "2379",
+   "vaa": {
+    "raw": "trimmed",
+    "guardianSetIndex": 7,
+    "isDuplicated": false
+   },
+   "content": {
+    "payload": {
+     "nttManagerMessage": {
+      "id": "0000000000000000000000000000000000000000000000000000000000000f30",
+      "sender": "0x000000000000000000000000ef3dcdcf5878e419677634f1bc99978048e0d5f4"
+     },
+     "nttMessage": {
+      "additionalPayload": "",
+      "sourceToken": "0x0000000000000000000000004ed141110f6eeeaba9a1df36d8c26f684d2475dc",
+      "to": "0x000000000000000000000000ef3dcdcf5878e419677634f1bc99978048e0d5f4",
+      "toChain": 30,
+      "trimmedAmount": {
+       "amount": "107225337972",
+       "decimals": 8
+      }
+     },
+     "transceiverMessage": {
+      "prefix": "9945ff10",
+      "recipientNttManager": "0x0000000000000000000000008469783edd405210a5438a4568ea4d0dbcc9cf7f",
+      "sourceNttManager": "0x0000000000000000000000008469783edd405210a5438a4568ea4d0dbcc9cf7f",
+      "transceiverPayload": ""
+     }
+    },
+    "standarizedProperties": {
+     "appIds": [
+      "NATIVE_TOKEN_TRANSFER"
+     ],
+     "fromChain": 5,
+     "fromAddress": "0xeF3DcdcF5878E419677634F1bC99978048E0d5F4",
+     "toChain": 30,
+     "toAddress": "0xeF3DcdcF5878E419677634F1bC99978048E0d5F4",
+     "tokenChain": 5,
+     "tokenAddress": "0x4eD141110F6EeeAbA9A1df36d8c26f684d2475Dc",
+     "amount": "107225337972",
+     "feeAddress": "0xeF3DcdcF5878E419677634F1bC99978048E0d5F4",
+     "feeChain": 5,
+     "fee": "",
+     "normalizedDecimals": 8
+    },
+    "executorRequest": null
+   },
+   "sourceChain": {
+    "chainId": 5,
+    "timestamp": "2026-11-26T15:19:01Z",
+    "transaction": {
+     "txHash": "0x54dff69ef33e199e6daa702588636efeeb886e6f8916391ab951eb8525f1d92f"
+    },
+    "from": "0xef3dcdcf5878e419677634f1bc99978048e0d5f4",
+    "status": "confirmed",
+    "fee": "0.084104866867352176",
+    "gasTokenNotional": "0.126156",
+    "feeUSD": "0.010610333584517681115456",
+    "isSolanaShim": false
+   },
+   "targetChain": {
+    "chainId": 30,
+    "timestamp": "2026-11-26T15:19:09Z",
+    "transaction": {
+     "txHash": "0x44855bf84965b939965a86e35483dc21e85bfc06ff671bbcf412d1083f2d8c9f"
+    },
+    "status": "completed",
+    "from": "0xef3dcdcf5878e419677634f1bc99978048e0d5f4",
+    "to": "0x337868e39d984aff7bd8b9f0668cc35d7d2d76c8",
+    "balanceChanges": [
+     {
+      "amount": "1072253379720000000000",
+      "recipient": "0xef3dcdcf5878e419677634f1bc99978048e0d5f4",
+      "tokenAddress": "0xe9185ee218cae427af7b9764a011bb89fea761b4"
+     },
+     {
+      "amount": "-5302032058200",
+      "recipient": "0xef3dcdcf5878e419677634f1bc99978048e0d5f4",
+      "tokenAddress": "native"
+     }
+    ]
+   },
+   "data": {
+    "symbol": "BRZ",
+    "tokenAmount": "1072.25337972",
+    "usdAmount": "185.46337807"
+   }
+  }
+ ]
+}

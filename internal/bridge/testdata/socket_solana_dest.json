@@ -1,0 +1,29 @@
+{
+ "success": true,
+ "result": [
+  {
+   "srcTransactionHash": "0x43b5a6df961c0e98382782acb4a0e2b100a2edf62e92710c17ddc7625bc76e96",
+   "srcBlockNumber": 98004172,
+   "sender": "0x144c5fb302dbAa789FC59bbeC301169EaA56c5FC",
+   "to": "DEtd3yEsfpd1m6PHfsCzaGdeU6sNYmXHBvXKZeMt3rdn",
+   "srcTokenAddress": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+   "srcAmount": "4451166",
+   "srcTokenSymbol": "USDC",
+   "fromChainId": 137,
+   "toChainId": 89999,
+   "recipient": "DEtd3yEsfpd1m6PHfsCzaGdeU6sNYmXHBvXKZeMt3rdn",
+   "destTransactionHash": "4aH4riX6cKSyfVt72UWxDEAd1qgyND2m5s6QVSc5GBMJMMgreMuFLugW5yLtxAxeYsuvv3AKoWbzsh4QgPJgCvuB",
+   "destTokenAddress": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+   "destAmount": "4436204",
+   "destTokenSymbol": "USDC",
+   "destTokenDecimals": 6,
+   "isSocketTx": false,
+   "bridgeName": "mayan",
+   "srcBlockTimeStamp": 1795711732,
+   "srcTokenDecimals": 6,
+   "destBlockTimeStamp": 1795711737,
+   "srcTxStatus": "COMPLETED",
+   "destTxStatus": "COMPLETED"
+  }
+ ]
+}

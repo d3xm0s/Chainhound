@@ -1,0 +1,16 @@
+{
+ "status": "success",
+ "inTxHashes": [
+  "0x8e6bbb34c2693fbe8fe50449a6be490203c1001a5d6c5e9032346687816d19a9"
+ ],
+ "txHashes": [
+  "28qmYzMuYp6AH9JcMt6b458Wakf1M1fTw7kyFGK5bGpdFB9RiJjmS8c2v4EzkRC8aUE9GHLpir29nMgEuzYYMeEz"
+ ],
+ "updatedAt": 1795710840769,
+ "originChainId": 1337,
+ "destinationChainId": 792703809,
+ "quoteCreatedAt": 1795710826107,
+ "failReason": "N/A",
+ "refundFailReason": "N/A",
+ "revertReason": null
+}

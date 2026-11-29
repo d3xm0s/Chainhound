@@ -1,0 +1,99 @@
+{
+ "records": [
+  {
+   "id": 5405884,
+   "from_client_id": "symbiosis-app",
+   "from_chain_id": 137,
+   "from_tx_hash": "0x5536acfb675b7eedb737b3bbfde0a3e545fdc1023f7e666054c8da52e531f2ff",
+   "join_chain_id": 13863860,
+   "join_tx_hash": "0xc62ef97d63d311c83aa40498bb41e3407747b9237a3bf0d7cf9c378c89b55c94",
+   "to_chain_id": 728126428,
+   "to_tx_hash": "da64ac17969126abc4b9e69705f4b981f0e09642cd80750a8c042879a8dac1c7",
+   "event_type": 1,
+   "type": 0,
+   "hash": "0x5536acfb675b7eedb737b3bbfde0a3e545fdc1023f7e666054c8da52e531f2ff",
+   "state": 0,
+   "state_stuck_reason": "",
+   "created_at": "2026-11-26T16:59:28Z",
+   "mined_at": "2026-11-26T17:00:15Z",
+   "success_at": "2026-11-26T17:00:35.135613Z",
+   "from_address": "0x2cc1A30a620C2EcF3EA488B11F858c626AcF5C7A",
+   "from_sender": "0x2cc1A30a620C2EcF3EA488B11F858c626AcF5C7A",
+   "duration": 47,
+   "to_address": "TN23uQbHNwB4wudUnwomQpDht5KLxGQ34P",
+   "to_sender": "TKSyjU1syKL2gmGZbpexiYZkvcbk6jqAtf",
+   "amounts": [
+    2504961473,
+    2501726656
+   ],
+   "tokens": [
+    {
+     "symbol": "USDC",
+     "name": "USD Coin (PoS)",
+     "address": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+     "decimals": 6
+    }
+   ],
+   "from_route": [
+    {
+     "chain_id": 137,
+     "amount": "2505000000",
+     "token": {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "address": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+      "decimals": 6
+     }
+    },
+    {
+     "chain_id": 137,
+     "amount": "2504961473",
+     "token": {
+      "symbol": "USDC",
+      "name": "USD Coin (PoS)",
+      "address": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+      "decimals": 6
+     }
+    }
+   ],
+   "to_route": [
+    {
+     "chain_id": 728126428,
+     "amount": "2501726656",
+     "token": {
+      "symbol": "USDT",
+      "name": "Tether USD",
+      "address": "0xa614f803B6FD780986A42c78Ec9c7f77e6DeD13C",
+      "decimals": 6
+     }
+    }
+   ],
+   "from_btc_commit_tx_hash": null,
+   "from_ton_initial_tx_hash": null,
+   "to_btc_address": null,
+   "to_btc_output_id": null,
+   "to_btc_value": null,
+   "to_solana_address": null,
+   "to_solana_asset": null,
+   "to_solana_provider": null,
+   "to_solana_tx_hash": null,
+   "transit_token": null,
+   "from_amount_usd": 2504.6155,
+   "to_amount_usd": 2501.7266,
+   "to_tx_id": 5405885,
+   "retry_active": false,
+   "to_is_lost": false,
+   "join_is_lost": false,
+   "from_is_lost": false,
+   "to_is_ignore": false,
+   "join_is_ignore": false,
+   "from_is_ignore": false
+  }
+ ],
+ "last": true,
+ "total": {
+  "count": 1,
+  "amount_usd": 2504.6155,
+  "addresses": 1
+ }
+}

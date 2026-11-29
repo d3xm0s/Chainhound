@@ -1,0 +1,14 @@
+.movement-case { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.movement-case a { color: var(--cyan, #35d0ff); overflow-wrap: anywhere; font-size: 11px; }
+.movement-case-dialog { box-sizing: border-box; width: min(24rem, calc(100vw - 28px)); max-height: calc(100dvh - 28px); margin: auto; padding: 20px; border: 1px solid #37373e; border-top: 2px solid #ff2e2e; background: #101014; color: #e7e7ed; font: inherit; }
+.movement-case-dialog::backdrop { background: rgb(0 0 0 / 70%); }
+.movement-case-dialog h2 { font-size: 16px; margin-bottom: 5px; }
+.movement-case-summary { color: #b0b0bc; font-size: 12px; overflow-wrap: anywhere; }
+.movement-case-dialog label { display: grid; gap: 6px; margin-top: 14px; font-size: 12px; }
+.movement-case-dialog [hidden] { display: none; }
+.movement-case-dialog :is(input, select) { box-sizing: border-box; min-width: 0; width: 100%; padding: 8px; }
+.movement-case-status { font-size: 12px; color: #f2bd78; overflow-wrap: anywhere; }
+.movement-case-status:not(:empty) { margin-top: 10px; }
+.movement-case-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.movement-case-actions button { padding: 8px 10px; font-size: 11px; }
+.movement-case-actions .movement-case-cancel { background: #1b1b20; border-color: #44444d; }

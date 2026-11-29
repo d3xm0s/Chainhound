@@ -1,0 +1,22 @@
+[
+ {
+  "address": "0x09750ad360fdb7a2ee23669c4503c974d86d8694",
+  "comment": "XRP phishing website (ripple.com.pt) this wallet collects funds from malicious wallets",
+  "date": "2020-11-17"
+ },
+ {
+  "address": "0xc915eC7f4CFD1C0A8Aba090F03BfaAb588aEF9B4",
+  "comment": "XRP phishing website (ripple.com.pt) that got exchanged to ETH through Coinswitch",
+  "date": "2020-11-14"
+ },
+ {
+  "address": "0xdf1ec2e44a8b1774b068ecfc5ef1c937a86baf3e",
+  "comment": "Phishing - Fake Beetoken email blast after Beetoken email directory was hacked.",
+  "date": "2018-01-31"
+ },
+ {
+  "address": "0x90a16ebcf1bc0da0347134f707da93c40bb8a4c5",
+  "comment": "Fake BITCAR platform token",
+  "date": "2019-03-01"
+ }
+]

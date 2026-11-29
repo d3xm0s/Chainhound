@@ -1,19 +1,18 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package main
 
 import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"os"
+	"sort"
+	"strconv"
 	"time"
 
 	"github.com/d3xm0s/chainhound/internal/deanon"
+	"github.com/d3xm0s/chainhound/internal/store"
 )
 
-// cmdDeanon - the full deanonymization dossier
+// cmdDeanon prints the sampled public address dossier.
 func cmdDeanon(args []string) error {
 	fs := flag.NewFlagSet("deanon", flag.ExitOnError)
 	jsonOut := fs.String("json", "", "write dossier JSON to file")
@@ -21,37 +20,50 @@ func cmdDeanon(args []string) error {
 	if fs.NArg() < 1 {
 		return fmt.Errorf("usage: chainhound deanon <address> [-json file]")
 	}
-	addr := fs.Arg(0)
+	addr, err := addressArg(fs.Arg(0), "")
+	if err != nil {
+		return err
+	}
 
-	fmt.Printf("[deanon] building full dossier on %s...\n", addr)
-	fmt.Println("[deanon] profiling, walking funding chain, identifying mixers, generating pivots...")
+	printCLI("[deanon] sampling public address data for %s...\n", addr)
 	r, err := deanon.Build(addr)
 	if err != nil {
 		return err
 	}
 	p := r.Base
 
-	fmt.Printf("\n========== DOSSIER: %s ==========\n\n", addr)
+	printCLI("\n========== DOSSIER: %s ==========\n\n", addr)
 
 	fmt.Println("-- SUBJECT --")
-	fmt.Printf("  chain:        %s\n", p.Chain)
-	fmt.Printf("  balance:      %.6f %s\n", p.Balance, p.Asset)
-	fmt.Printf("  transactions: %d\n", p.TxCount)
+	printCLI("  chain:        %s\n", p.Chain)
+	if p.Asset != "" {
+		printCLI("  balance:      %s %s\n", hubAmount(p.Balance), p.Asset)
+	}
+	if p.BalanceError != "" {
+		printCLI("  balance read: %s\n", p.BalanceError)
+	}
+	if p.TxCountUnavailable {
+		fmt.Println("  transactions: unknown")
+	} else {
+		fmt.Printf("  transactions: %d\n", p.TxCount)
+	}
+	printReadLimits(r.Coverage)
+	fmt.Printf("  history reads: %d succeeded, %d failed\n", r.Coverage.Succeeded, r.Coverage.Failed)
 	if p.FirstSeen > 0 {
-		fmt.Printf("  active:       %s -> %s\n",
+		printCLI("  sampled period: %s -> %s\n",
 			time.Unix(p.FirstSeen, 0).UTC().Format("2006-01-02"),
 			time.Unix(p.LastSeen, 0).UTC().Format("2006-01-02"))
 	}
-	fmt.Printf("  entity type:  %s\n", p.EntityType)
+	printCLI("  sampled activity: %s\n", p.EntityType)
 	if p.TimezoneHint != "" {
-		fmt.Printf("  region:       %s\n", p.TimezoneHint)
+		printCLI("  quiet window: %s\n", p.TimezoneHint)
 	}
 	if p.ENS != "" {
-		fmt.Printf("  ENS identity: %s\n", p.ENS)
+		printCLI("  ENS record:   %s\n", p.ENS)
 	}
 
-	fmt.Println("\n-- MONEY ORIGIN (how funds were received) --")
-	if len(r.TopSources) == 0 {
+	fmt.Println("\n-- OBSERVED INBOUND FLOWS --")
+	if len(r.TopSources) == 0 && len(r.UnattributedIn) == 0 {
 		fmt.Println("  no inbound flows in fetched window")
 	}
 	for _, f := range r.TopSources {
@@ -59,18 +71,18 @@ func cmdDeanon(args []string) error {
 		if f.Label != "" {
 			tag = "  << " + f.Label
 		}
-		fmt.Printf("  %-44s %14.6f %-6s (%d tx)%s\n", short(f.Counterparty), f.Total, f.Asset, f.Count, tag)
+		printCLI("  %-44s %14s %-6s (%s, %d transfers)%s\n", short(f.Counterparty), totalText(f.Total, f.TotalExact), f.Asset, f.Chain, f.Count, tag)
+	}
+	for _, f := range r.UnattributedIn {
+		printCLI("  unknown source: %s %s (%s, %d transfers)\n", totalText(f.Total, f.TotalExact), f.Asset, f.Chain, f.Count)
 	}
 	fmt.Println("  volumes in:")
-	for asset, v := range r.VolumeIn {
-		if v < 0.0001 {
-			continue
-		}
-		fmt.Printf("    +%.6f %s\n", v, asset)
+	for _, asset := range sortedKeys(r.VolumeIn) {
+		printCLI("    +%s %s\n", totalText(r.VolumeIn[asset], r.VolumeInExact[asset]), asset)
 	}
 
-	fmt.Println("\n-- MONEY DESTINATION (where funds went) --")
-	if len(r.TopDests) == 0 {
+	fmt.Println("\n-- OBSERVED OUTBOUND FLOWS --")
+	if len(r.TopDests) == 0 && len(r.UnattributedOut) == 0 {
 		fmt.Println("  no outbound flows in fetched window")
 	}
 	for _, f := range r.TopDests {
@@ -78,45 +90,47 @@ func cmdDeanon(args []string) error {
 		if f.Label != "" {
 			tag = "  << " + f.Label
 		}
-		fmt.Printf("  %-44s %14.6f %-6s (%d tx)%s\n", short(f.Counterparty), f.Total, f.Asset, f.Count, tag)
+		printCLI("  %-44s %14s %-6s (%s, %d transfers)%s\n", short(f.Counterparty), totalText(f.Total, f.TotalExact), f.Asset, f.Chain, f.Count, tag)
+	}
+	for _, f := range r.UnattributedOut {
+		printCLI("  unknown destination: %s %s (%s, %d transfers)\n", totalText(f.Total, f.TotalExact), f.Asset, f.Chain, f.Count)
 	}
 	fmt.Println("  volumes out:")
-	for asset, v := range r.VolumeOut {
-		if v < 0.0001 {
-			continue
-		}
-		fmt.Printf("    -%.6f %s\n", v, asset)
+	for _, asset := range sortedKeys(r.VolumeOut) {
+		printCLI("    -%s %s\n", totalText(r.VolumeOut[asset], r.VolumeOutExact[asset]), asset)
 	}
 
 	if len(r.MixerFindings) > 0 {
-		fmt.Println("\n-- LAUNDERING ANALYSIS (which mixer) --")
+		fmt.Println("\n-- LABELED COUNTERPARTIES AND REPEATED AMOUNTS --")
 		for _, m := range r.MixerFindings {
-			fmt.Printf("  * %s\n", m)
+			printCLI("  * %s\n", m)
 		}
 	}
 
 	if len(r.FundingChain) > 0 {
-		fmt.Println("\n-- FUNDING CHAIN (follow to the identity) --")
+		fmt.Println("\n-- SAMPLED FUNDING HOPS --")
 		for _, h := range r.FundingChain {
 			tag := ""
 			if h.Label != "" {
-				tag = fmt.Sprintf("  << %s [%s] - IDENTIFIABLE VIA LEGAL REQUEST", h.Label, h.Category)
+				tag = fmt.Sprintf("  << %s [%s]", h.Label, h.Category)
 			}
-			fmt.Printf("  hop %d: %s%s\n", h.Hop, h.Address, tag)
+			printCLI("  hop %d: %s -> %s (%s, %s UTC, tx %s)%s\n",
+				h.Hop, h.Address, h.Recipient, h.Chain,
+				time.Unix(h.Timestamp, 0).UTC().Format("2006-01-02 15:04:05"), h.TxID, tag)
 		}
 	}
 
 	if len(p.Signals) > 0 {
-		fmt.Println("\n-- IDENTITY SIGNALS --")
+		fmt.Println("\n-- OBSERVATIONS --")
 		for _, s := range p.Signals {
-			fmt.Printf("  [%-6s] %s\n", s.Confidence, s.Detail)
+			printCLI("  [%-6s] %s\n", s.Confidence, s.Detail)
 		}
 	}
 
 	if len(r.SocialPivots) > 0 {
-		fmt.Println("\n-- OSINT PIVOTS (find the human) --")
+		fmt.Println("\n-- EXTERNAL SEARCH LINKS --")
 		for _, pv := range r.SocialPivots {
-			fmt.Printf("  %-24s %s\n", pv.Name, pv.URL)
+			printCLI("  %-24s %s\n", pv.Name, pv.URL)
 		}
 	}
 
@@ -125,11 +139,30 @@ func cmdDeanon(args []string) error {
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(*jsonOut, data, 0644); err != nil {
+		if err := store.WriteFile(*jsonOut, data); err != nil {
 			return err
 		}
-		fmt.Printf("\n[deanon] dossier saved to %s\n", *jsonOut)
+		printCLI("\n[deanon] dossier saved to %s\n", *jsonOut)
 	}
 	fmt.Println()
 	return nil
+}
+
+// totalText - a total as the exact decimal when every transfer behind it had
+// exact units, as the nearest float otherwise
+func totalText(total float64, exact string) string {
+	if exact != "" {
+		return exact
+	}
+	return strconv.FormatFloat(total, 'f', -1, 64)
+}
+
+// sortedKeys - map keys in a stable order, so two runs print the same report
+func sortedKeys(m map[string]float64) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }

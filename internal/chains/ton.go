@@ -1,6 +1,3 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package chains
 
 import (
@@ -14,6 +11,7 @@ type TON struct{}
 const tonAPI = "https://toncenter.com/api/v2"
 
 type tonTxList struct {
+	OK     bool `json:"ok"`
 	Result []struct {
 		Utime  int64 `json:"utime"`
 		TxHash struct {
@@ -35,50 +33,59 @@ type tonTxList struct {
 func (t *TON) Chain() string { return "ton" }
 
 func (t *TON) Info(addr string) (*AddressInfo, error) {
+	addr = CanonicalAddress(addr)
 	var bal struct {
+		OK     bool   `json:"ok"`
 		Result string `json:"result"`
 	}
 	if err := getJSON(tonAPI+"/getAddressBalance?address="+addr, &bal); err != nil {
 		return nil, err
 	}
-	nano, _ := strconv.ParseFloat(bal.Result, 64)
+	nano, err := strconv.ParseUint(bal.Result, 10, 64)
+	if !bal.OK || err != nil {
+		return nil, fmt.Errorf("Toncenter returned an invalid balance")
+	}
 	var txs tonTxList
-	_ = getJSON(fmt.Sprintf("%s/getTransactions?address=%s&limit=100", tonAPI, addr), &txs)
+	countErr := getJSON(fmt.Sprintf("%s/getTransactions?address=%s&limit=100", tonAPI, addr), &txs)
 	return &AddressInfo{
-		Address: addr,
-		Chain:   "ton",
-		Balance: nano / 1e9,
-		Asset:   "TON",
-		TxCount: len(txs.Result),
+		Address:            addr,
+		Chain:              "ton",
+		Balance:            float64(nano) / 1e9,
+		Asset:              "TON",
+		TxCount:            len(txs.Result),
+		TxCountUnavailable: countErr != nil || !txs.OK || txs.Result == nil || len(txs.Result) >= 100,
 	}, nil
 }
 
 func (t *TON) Transfers(addr string, limit int) ([]Transfer, error) {
+	addr = CanonicalAddress(addr)
 	var txs tonTxList
 	url := fmt.Sprintf("%s/getTransactions?address=%s&limit=%d", tonAPI, addr, limit)
 	if err := getJSON(url, &txs); err != nil {
 		return nil, err
 	}
+	if !txs.OK || txs.Result == nil {
+		return nil, fmt.Errorf("Toncenter returned no transaction list")
+	}
 	var out []Transfer
 	for _, tx := range txs.Result {
 		hash := tx.TxHash.Hash
-		if tx.InMsg.Source != "" && tx.InMsg.Value != "0" && tx.InMsg.Value != "" {
-			val, _ := strconv.ParseFloat(tx.InMsg.Value, 64)
+		if amount, exact, ok := exactAmount(tx.InMsg.Value, 9); ok && amount > 0 && tx.InMsg.Source != "" {
 			out = append(out, Transfer{
 				TxID: hash, Chain: "ton",
-				From: tx.InMsg.Source, To: tx.InMsg.Destination,
-				Amount: val / 1e9, Asset: "TON", Timestamp: tx.Utime,
+				From: CanonicalAddress(tx.InMsg.Source), To: CanonicalAddress(tx.InMsg.Destination),
+				Amount: amount, AmountExact: exact, Asset: "TON", Timestamp: tx.Utime,
 			})
 		}
 		for _, m := range tx.OutMsgs {
-			if m.Value == "" || m.Value == "0" {
+			amount, exact, ok := exactAmount(m.Value, 9)
+			if !ok || amount <= 0 {
 				continue
 			}
-			val, _ := strconv.ParseFloat(m.Value, 64)
 			out = append(out, Transfer{
 				TxID: hash, Chain: "ton",
-				From: m.Source, To: m.Destination,
-				Amount: val / 1e9, Asset: "TON", Timestamp: tx.Utime,
+				From: CanonicalAddress(m.Source), To: CanonicalAddress(m.Destination),
+				Amount: amount, AmountExact: exact, Asset: "TON", Timestamp: tx.Utime,
 			})
 		}
 	}

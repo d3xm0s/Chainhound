@@ -1,13 +1,9 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package main
 
 import (
 	"flag"
 	"fmt"
 
-	"github.com/d3xm0s/chainhound/internal/chains"
 	"github.com/d3xm0s/chainhound/internal/heuristics"
 	"github.com/d3xm0s/chainhound/internal/osint"
 	"github.com/d3xm0s/chainhound/internal/report"
@@ -24,17 +20,20 @@ func cmdReport(args []string) error {
 	evidenceURLs := fs.String("evidence", "", "comma separated URLs to archive as evidence")
 	fs.Parse(reorderArgs(args))
 	if fs.NArg() < 1 {
-		return fmt.Errorf("usage: chainhound report <address> -name case [-depth N] [-out file] [-evidence url1,url2]")
+		return fmt.Errorf("usage: chainhound report <address> [-name case] [-depth N] [-max N] [-out file] [-evidence url1,url2]")
 	}
-	addr := fs.Arg(0)
-	if chains.Detect(addr) == "" {
-		return fmt.Errorf("unrecognized address format: %s", addr)
+	addr, err := addressArg(fs.Arg(0), "")
+	if err != nil {
+		return err
+	}
+	if err := traceLimits(*depth, *maxNodes, 0); err != nil {
+		return err
 	}
 	if *out == "" {
-		*out = *name + "-report.md"
+		*out = fileSlug(*name) + "-report.md"
 	}
 
-	fmt.Printf("[report] tracing %s...\n", addr)
+	printCLI("[report] tracing %s...\n", addr)
 	g := trace.Trace(addr, trace.Options{Depth: *depth, MaxNodes: *maxNodes, TxLimit: 25})
 	findings := heuristics.Analyze(g)
 	fmt.Printf("[report] graph: %d addresses, %d flows, %d findings\n", len(g.Nodes), len(g.Edges), len(findings))
@@ -42,7 +41,7 @@ func cmdReport(args []string) error {
 	var evidence []osint.Evidence
 	if *evidenceURLs != "" {
 		for _, u := range splitComma(*evidenceURLs) {
-			fmt.Printf("[report] archiving evidence: %s\n", u)
+			printCLI("[report] archiving evidence: %s\n", u)
 			evidence = append(evidence, osint.Snapshot(u))
 		}
 	}
@@ -50,7 +49,10 @@ func cmdReport(args []string) error {
 	if err := report.Generate(*name, g, findings, evidence, *out); err != nil {
 		return err
 	}
-	fmt.Printf("[report] case file written to %s\n", *out)
+	printCLI("[report] case file written to %s\n", *out)
+	if g.Coverage.Succeeded == 0 {
+		return fmt.Errorf("no transfer history could be read; see the coverage section in %s", *out)
+	}
 	return nil
 }
 

@@ -1,0 +1,32 @@
+{
+ "data": [
+  {
+   "call": {
+    "chain": "ethereum",
+    "transactionHash": "0xb57bc80c22b45e3f0a428bf6cba7a4f2bdbe61d4201e924f3f4ee8ba86308384",
+    "block_timestamp": 1795711703,
+    "event": "ContractCall",
+    "transaction": {
+     "from": "0xf8db1ee1be12b28aa12477fc66b296dccfa66609"
+    },
+    "returnValues": {
+     "sender": "0x4f49B53928A71E553bB1B0F66a5BcB54Fd4E8932",
+     "destinationChain": "immutable",
+     "destinationContractAddress": "0x4f49B53928A71E553bB1B0F66a5BcB54Fd4E8932"
+    }
+   },
+   "executed": {
+    "chain": "immutable",
+    "transactionHash": "0x89897af82e6733a1f58c0e8130973767fbed39a5449c0a7b451c14ff879d6e02",
+    "block_timestamp": 1795712527
+   },
+   "status": "executed",
+   "simplified_status": "received",
+   "amount": null,
+   "symbol": null,
+   "value": null,
+   "interchain_transfer": null
+  }
+ ],
+ "total": 1
+}

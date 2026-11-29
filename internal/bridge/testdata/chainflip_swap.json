@@ -1,0 +1,76 @@
+{
+ "state": "COMPLETED",
+ "swapId": "2100002",
+ "srcAsset": "USDC",
+ "srcChain": "Solana",
+ "destAsset": "USDT",
+ "destChain": "Ethereum",
+ "destAddress": "0x1a5a1f933c2763d2169414a23c596fad83c4e81c",
+ "srcChainRequiredBlockConfirmations": null,
+ "estimatedDurationsSeconds": {
+  "swap": 12,
+  "deposit": 66.3,
+  "egress": 96
+ },
+ "estimatedDurationSeconds": 174.3,
+ "brokers": [],
+ "fees": [
+  {
+   "chain": "Ethereum",
+   "asset": "USDC",
+   "type": "NETWORK",
+   "amount": "500000"
+  },
+  {
+   "chain": "Solana",
+   "asset": "USDC",
+   "type": "INGRESS",
+   "amount": "28349"
+  },
+  {
+   "chain": "Ethereum",
+   "asset": "USDT",
+   "type": "EGRESS",
+   "amount": "27064"
+  }
+ ],
+ "deposit": {
+  "amount": "374160444",
+  "txRef": "5ADewPpBKEwYtADf2CcD4viTe4Tcvhg21NnkeabYQiR3WzyPkuvJcBNrGn5rp8hsni7Pnm8o42rmnuyt4sKei4oy",
+  "witnessedAt": 1794862752000,
+  "witnessedBlockIndex": "15724575-91"
+ },
+ "swap": {
+  "originalInputAmount": "374132095",
+  "remainingInputAmount": "0",
+  "swappedInputAmount": "374132095",
+  "swappedIntermediateAmount": "373519876",
+  "swappedOutputAmount": "373781417",
+  "livePriceExecutionDeltaPercentage": -0.04,
+  "regular": {
+   "inputAmount": "374132095",
+   "intermediateAmount": "373519876",
+   "outputAmount": "373781417",
+   "scheduledAt": 1794862752000,
+   "scheduledBlockIndex": "15724575-90",
+   "executedAt": 1794862764000,
+   "executedBlockIndex": "15724577-716",
+   "retryCount": 0
+  }
+ },
+ "swapEgress": {
+  "amount": "373754353",
+  "scheduledAt": 1794862764000,
+  "scheduledBlockIndex": "15724577-719",
+  "witnessedAt": 1794862956000,
+  "witnessedBlockIndex": "15724609-415",
+  "txRef": "0xe1130cbd92d67bfd784fb538e71c65f3056ab182c59e49d8880d0d809a9655ff"
+ },
+ "fillOrKillParams": {
+  "refundAddress": "9jrbPLq4sXy8QaFpYA6xbfshmTqwoRDbkBqsAMLrETj1",
+  "minPrice": "0.98495666",
+  "retryDurationBlocks": 150,
+  "maxOraclePriceSlippage": 100
+ },
+ "lastStatechainUpdateAt": 1795712568056
+}

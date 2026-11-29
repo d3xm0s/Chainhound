@@ -1,3 +1,17 @@
 chainhound
 chainhound.exe
 *.log
+arsenal.json
+
+# Local investigation data and notification credentials
+.chainhound/
+auth.json
+.auth.json.*.tmp
+**/monitor/notify.json
+**/monitor/.notify.json.*.tmp
+**/monitor/watchlist.json
+**/monitor/alerts.jsonl
+/cases/
+.env
+.env.*
+!.env.example

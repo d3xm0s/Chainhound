@@ -1,6 +1,3 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package main
 
 import (
@@ -22,20 +19,46 @@ func cmdServe(args []string) error {
 // cmdArchive - preserve web pages as investigation evidence
 func cmdArchive(args []string) error {
 	fs := flag.NewFlagSet("archive", flag.ExitOnError)
+	lookup := fs.Bool("lookup", false, "look up existing Wayback snapshots without submitting a page")
 	fs.Parse(reorderArgs(args))
 	if fs.NArg() < 1 {
-		return fmt.Errorf("usage: chainhound archive <url> [url2 ...]")
+		return fmt.Errorf("usage: chainhound archive [-lookup] <url> [url2 ...]")
 	}
+	unconfirmed := 0
 	for _, u := range fs.Args() {
-		fmt.Printf("[archive] preserving %s\n", u)
-		ev := osint.Snapshot(u)
-		status := "saved"
-		if !ev.Saved {
-			status = "submission failed - links below still resolve the latest snapshot"
+		if *lookup {
+			replay, err := osint.FindSnapshot(u)
+			switch {
+			case err != nil:
+				unconfirmed++
+				printCLI("[archive] lookup failed for %q: %v\n", u, err)
+			case replay == "":
+				printCLI("[archive] no existing snapshot found for %q\n", u)
+			default:
+				printCLI("[archive] existing snapshot for %q: %s\n", u, replay)
+			}
+			continue
 		}
-		fmt.Printf("[archive] %s\n", status)
-		fmt.Printf("  wayback:       %s\n", ev.Wayback)
-		fmt.Printf("  archive.today: %s\n", ev.ArchiveToday)
+		ev := osint.Snapshot(u)
+		if ev.Saved {
+			printCLI("[archive] Wayback capture confirmed for %q\n", ev.Original)
+			printCLI("  Wayback snapshot: %s\n", ev.Wayback)
+		} else {
+			unconfirmed++
+			printCLI("[archive] Wayback capture unconfirmed for %q - %s\n", ev.Original, ev.CaptureError)
+			if ev.Wayback != "" {
+				printCLI("  Wayback lookup: %s\n", ev.Wayback)
+			}
+		}
+		if ev.ArchiveToday != "" {
+			printCLI("  Archive.today lookup: %s\n", ev.ArchiveToday)
+		}
+	}
+	if *lookup && unconfirmed > 0 {
+		return fmt.Errorf("%d Wayback lookup(s) failed", unconfirmed)
+	}
+	if unconfirmed > 0 {
+		return fmt.Errorf("%d Wayback capture(s) unconfirmed", unconfirmed)
 	}
 	return nil
 }

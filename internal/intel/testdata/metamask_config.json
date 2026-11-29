@@ -1,0 +1,7 @@
+{
+ "version": 2,
+ "tolerance": 1,
+ "fuzzylist": ["metamask.io"],
+ "whitelist": ["metamask.io", "uniswap.org"],
+ "blacklist": ["metamask-wallet-verify.example", "claim-airdrop.example", "WWW.Upper-Case.example"]
+}

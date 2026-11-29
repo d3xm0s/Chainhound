@@ -1,0 +1,80 @@
+{
+ "transactionId": "0xad3034a10dd3be7b0d6cb6bf1d90c4aeedf992301e26b8364d542b486b41be76",
+ "sending": {
+  "txHash": "0x4e6d4de786bf4f88c2baf8913d4ce09b15dbc8a5f58145ed306fc865224b3b41",
+  "txLink": "https://basescan.org/tx/0x4e6d4de786bf4f88c2baf8913d4ce09b15dbc8a5f58145ed306fc865224b3b41",
+  "token": {
+   "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+   "chainId": 8453,
+   "symbol": "USDC",
+   "decimals": 6,
+   "name": "USD Coin",
+   "coinKey": "USDC",
+   "priceUSD": "1.0010599963",
+   "verificationStatus": "verified"
+  },
+  "chainId": 8453,
+  "gasPrice": "7146000",
+  "gasUsed": "227768",
+  "gasToken": {
+   "address": "0x0000000000000000000000000000000000000000",
+   "chainId": 8453,
+   "symbol": "ETH",
+   "decimals": 18,
+   "name": "ETH",
+   "coinKey": "ETH",
+   "priceUSD": "1684.35",
+   "verificationStatus": "verified"
+  },
+  "gasAmount": "1627630128000",
+  "gasAmountUSD": "0.0027",
+  "amountUSD": "13.0125",
+  "value": "0",
+  "amount": "12998700",
+  "timestamp": 1795710958
+ },
+ "receiving": {
+  "txHash": "0xf90306691387313a0a01cb3759f2ba7c38bcd2f253f2f11b398ead9e1d856f44",
+  "txLink": "https://www.pharosscan.xyz/tx/0xf90306691387313a0a01cb3759f2ba7c38bcd2f253f2f11b398ead9e1d856f44",
+  "token": {
+   "address": "0xC879C018dB60520F4355C26eD1a6D572cdAC1815",
+   "chainId": 1672,
+   "symbol": "USDC",
+   "decimals": 6,
+   "name": "USD Coin",
+   "coinKey": "USDC",
+   "priceUSD": "1.0035567971",
+   "verificationStatus": "unverified"
+  },
+  "chainId": 1672,
+  "gasPrice": "10000000000",
+  "gasUsed": "186177",
+  "gasToken": {
+   "address": "0x0000000000000000000000000000000000000000",
+   "chainId": 1672,
+   "symbol": "PROS",
+   "decimals": 18,
+   "name": "Pharos",
+   "coinKey": "PROS",
+   "priceUSD": "0.662187",
+   "verificationStatus": "unverified"
+  },
+  "gasAmount": "1861770000000000",
+  "gasAmountUSD": "0.0012",
+  "amountUSD": "13.0432",
+  "value": "0",
+  "amount": "12997011",
+  "timestamp": 1795710966
+ },
+ "lifiExplorerLink": "https://scan.li.fi/tx/0x4e6d4de786bf4f88c2baf8913d4ce09b15dbc8a5f58145ed306fc865",
+ "fromAddress": "0xd50b0f476c02986b3b038a664944dec9d9ed195b",
+ "toAddress": "0xd50b0f476c02986b3b038a664944dec9d9ed195b",
+ "tool": "polymer",
+ "status": "DONE",
+ "substatus": "COMPLETED",
+ "substatusMessage": "The transfer is complete.",
+ "metadata": {
+  "integrator": "Pharos-Bridge"
+ },
+ "bridgeExplorerLink": "https://lifi-explorer.polymer.zone/transfer/mainnet/0x4e6d4de786bf4f88c2baf8913d"
+}

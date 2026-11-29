@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>Chainhound - Investigation Hub</title>
+<link rel="icon" href="/hub/assets/icon.svg">
+<link rel="stylesheet" href="/hub/assets/rail.css" data-ch-rail="1">
+<link rel="stylesheet" href="/hub/assets/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/hub#/osint">CHAINHOUND<span id="logo-sub">investigation hub</span></a>
+  <form class="search" id="search" autocomplete="off">
+    <input id="q" name="q" type="text" spellcheck="false" autocapitalize="off" aria-label="Search">
+    <button type="submit" id="go">FIND</button>
+  </form>
+  <div class="langs" role="group" aria-label="Language">
+    <button type="button" id="lang-en">EN</button><button type="button" id="lang-ru">RU</button>
+  </div>
+</header>
+<main id="view" tabindex="-1"></main>
+<div id="toasts" aria-live="polite"></div>
+<noscript><p class="noscript">Enable JavaScript to open the hub.</p></noscript>
+<script src="/hub/assets/rail.js" data-active="hub"></script>
+<script type="module" src="/hub/assets/app.js"></script>
+</body>
+</html>

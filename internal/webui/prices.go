@@ -1,82 +1,111 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package webui
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
+	"net/url"
+	"sort"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/d3xm0s/chainhound/internal/netx"
 )
 
-// priceStore - cached USD rates from the free CoinGecko API
-var priceStore = struct {
-	sync.Mutex
-	data map[string]float64
-	ids  map[string]string
-	ts   time.Time
-}{data: map[string]float64{}, ids: map[string]string{
+var priceIDs = map[string]string{
 	"BTC": "bitcoin", "ETH": "ethereum", "BNB": "binancecoin",
-	"POL": "matic-network", "SOL": "solana", "TRX": "tron",
+	"POL": "polygon-ecosystem-token", "SOL": "solana", "TRX": "tron",
 	"TON": "the-open-network", "XRP": "ripple", "LTC": "litecoin",
-	"DOGE": "dogecoin", "BCH": "bitcoin-cash",
-}}
+	"DOGE": "dogecoin", "BCH": "bitcoin-cash", "USDC": "usd-coin",
+	"USDT": "tether", "DAI": "dai",
+}
 
-var priceClient = &http.Client{Timeout: 15 * time.Second}
+type priceQuote struct {
+	USD     float64 `json:"usd"`
+	Updated int64   `json:"last_updated_at"`
+}
 
-// handlePrices - USD rates keyed by asset symbol, refreshed every 3 minutes
+var priceStore struct {
+	sync.Mutex
+	quotes      map[string]priceQuote
+	nextRefresh time.Time
+}
+
+var priceClient = &http.Client{Timeout: 15 * time.Second, Transport: netx.Transport(nil)}
+
+func (q priceQuote) current(now time.Time) bool {
+	age := now.Sub(time.Unix(q.Updated, 0))
+	return q.USD > 0 && age >= -time.Minute && age <= 15*time.Minute
+}
+
+// Keep the original symbol-to-rate JSON shape. Omit absent and expired quotes.
 func handlePrices(w http.ResponseWriter, r *http.Request) {
 	priceStore.Lock()
-	stale := time.Since(priceStore.ts) > 3*time.Minute
-	priceStore.Unlock()
-	if stale {
-		refreshPrices()
+	if time.Now().After(priceStore.nextRefresh) {
+		quotes, err := fetchQuotes()
+		now := time.Now()
+		priceStore.nextRefresh = now.Add(30 * time.Second)
+		if err == nil {
+			priceStore.quotes = quotes
+			priceStore.nextRefresh = now.Add(3 * time.Minute)
+		}
 	}
-	priceStore.Lock()
-	out := map[string]float64{"USDT": 1, "USDC": 1, "DAI": 1}
-	for k, v := range priceStore.data {
-		out[k] = v
+	out := make(map[string]float64)
+	now := time.Now()
+	var oldest int64
+	for symbol, quote := range priceStore.quotes {
+		if quote.current(now) {
+			out[symbol] = quote.USD
+			if oldest == 0 || quote.Updated < oldest {
+				oldest = quote.Updated
+			}
+		}
 	}
 	priceStore.Unlock()
+	w.Header().Set("Cache-Control", "no-store")
+	if len(out) == 0 {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "no current USD quotes available"})
+		return
+	}
+	w.Header().Set("X-Prices-As-Of", time.Unix(oldest, 0).UTC().Format(time.RFC3339))
 	writeJSON(w, http.StatusOK, out)
 }
 
-func refreshPrices() {
-	seen := map[string]bool{}
-	var ids []string
-	for _, id := range priceStore.ids {
-		if !seen[id] {
-			seen[id] = true
-			ids = append(ids, id)
-		}
+func fetchQuotes() (map[string]priceQuote, error) {
+	ids := make([]string, 0, len(priceIDs))
+	for _, id := range priceIDs {
+		ids = append(ids, id)
 	}
-	url := "https://api.coingecko.com/api/v3/simple/price?ids=" +
-		strings.Join(ids, ",") + "&vs_currencies=usd"
-	req, err := http.NewRequest("GET", url, nil)
+	sort.Strings(ids)
+	query := url.Values{"ids": {strings.Join(ids, ",")}, "vs_currencies": {"usd"}, "include_last_updated_at": {"true"}}
+	req, err := http.NewRequest(http.MethodGet, "https://api.coingecko.com/api/v3/simple/price?"+query.Encode(), nil)
 	if err != nil {
-		return
+		return nil, err
 	}
-	req.Header.Set("User-Agent", "Chainhound/1.0")
+	req.Header.Set("User-Agent", "Chainhound/1.1")
 	resp, err := priceClient.Do(req)
 	if err != nil {
-		return
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return
+		return nil, errors.New(resp.Status)
 	}
-	var body map[string]map[string]float64
-	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		return
+	var body map[string]priceQuote
+	if err = json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&body); err != nil {
+		return nil, err
 	}
-	priceStore.Lock()
-	defer priceStore.Unlock()
-	for sym, id := range priceStore.ids {
-		if row, ok := body[id]; ok {
-			priceStore.data[sym] = row["usd"]
+	out := make(map[string]priceQuote)
+	now := time.Now()
+	for symbol, id := range priceIDs {
+		if quote := body[id]; quote.current(now) {
+			out[symbol] = quote
 		}
 	}
-	priceStore.ts = time.Now()
+	if len(out) == 0 {
+		return nil, errors.New("provider returned no current quotes")
+	}
+	return out, nil
 }
