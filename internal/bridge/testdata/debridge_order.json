@@ -1,0 +1,231 @@
+{
+ "orderId": {
+  "bytesValue": "f6MH08nJMVnjNRiz+9MpPzUgrB6awWHJFce18HpIdQ0=",
+  "bytesArrayValue": "[127,163,7,211,201,201,49,89,227,53,24,179,251,211,41,63,53,32,172,30,154,193,97,201,21,199,181,240,122,72,117,13]",
+  "stringValue": "0x7fa307d3c9c93159e33518b3fbd3293f3520ac1e9ac161c915c7b5f07a48750d"
+ },
+ "makerOrderNonce": 1795711627230,
+ "makerSrc": {
+  "Base64Value": "qr80+v++8IxGowealCUS9BvstuNKnS4fK6Z9iZXtEsE=",
+  "bytesArrayValue": "[170,191,52,250,255,190,240,140,70,163,7,154,148,37,18,244,27,236,182,227,74,157,46,31,43,166,125,137,149,237,18,193]",
+  "stringValue": "CVXQxQ6MtBCwcpKMsEZTwzMNqR7xHvoMNwsSqyNHndVr"
+ },
+ "giveOfferWithMetadata": {
+  "chainId": {
+   "bytesValue": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABzb2w=",
+   "bytesArrayValue": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,115,111,108]",
+   "bigIntegerValue": 7565164,
+   "stringValue": "7565164"
+  },
+  "tokenAddress": {
+   "Base64Value": "xvp6877brTo9ZfNqq8l0MbG75MLS9uDkfKYCA0UvXWE=",
+   "bytesArrayValue": "[198,250,122,243,190,219,173,58,61,101,243,106,171,201,116,49,177,187,228,194,210,246,224,228,124,166,2,3,69,47,93,97]",
+   "stringValue": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+  },
+  "amount": {
+   "bytesValue": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABGwJD6Y=",
+   "bytesArrayValue": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,108,9,15,166]",
+   "bigIntegerValue": 18992402342,
+   "stringValue": "18992402342"
+  },
+  "finalAmount": {
+   "bytesValue": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABGwJD6Y=",
+   "bytesArrayValue": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,108,9,15,166]",
+   "bigIntegerValue": 18992402342,
+   "stringValue": "18992402342"
+  },
+  "metadata": {
+   "decimals": 6,
+   "name": "USD Coin",
+   "symbol": "USDC"
+  },
+  "decimals": 6,
+  "name": "USD Coin",
+  "symbol": "USDC"
+ },
+ "receiverDst": {
+  "Base64Value": "wMA4R4ymRDENnQUp7dsCf9V+/W4=",
+  "bytesArrayValue": "[192,192,56,71,140,166,68,49,13,157,5,41,237,219,2,127,213,126,253,110]",
+  "stringValue": "TTYP1ZPMXxtVZ4s4uKtpaPekx81f7xRTSG"
+ },
+ "takeOfferWithMetadata": {
+  "chainId": {
+   "bytesValue": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAX14Ro=",
+   "bytesArrayValue": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,245,225,26]",
+   "bigIntegerValue": 100000026,
+   "stringValue": "100000026"
+  },
+  "tokenAddress": {
+   "Base64Value": "phT4A7b9eAmGpCx47Jx/d+be0Tw=",
+   "bytesArrayValue": "[166,20,248,3,182,253,120,9,134,164,44,120,236,156,127,119,230,222,209,60]",
+   "stringValue": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+  },
+  "amount": {
+   "bytesValue": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABGpFKsY=",
+   "bytesArrayValue": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,106,69,42,198]",
+   "bigIntegerValue": 18962787014,
+   "stringValue": "18962787014"
+  },
+  "finalAmount": {
+   "bytesValue": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABGpFKsY=",
+   "bytesArrayValue": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,106,69,42,198]",
+   "bigIntegerValue": 18962787014,
+   "stringValue": "18962787014"
+  },
+  "metadata": {
+   "decimals": 6,
+   "name": "Tether USD",
+   "symbol": "USDT"
+  },
+  "decimals": 6,
+  "name": "Tether USD",
+  "symbol": "USDT"
+ },
+ "actualFulfillAmount": {
+  "bytesValue": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABGpFKsY=",
+  "bytesArrayValue": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,106,69,42,198]",
+  "bigIntegerValue": 18962787014,
+  "stringValue": "18962787014"
+ },
+ "givePatchAuthoritySrc": {
+  "Base64Value": "qr80+v++8IxGowealCUS9BvstuNKnS4fK6Z9iZXtEsE=",
+  "bytesArrayValue": "[170,191,52,250,255,190,240,140,70,163,7,154,148,37,18,244,27,236,182,227,74,157,46,31,43,166,125,137,149,237,18,193]",
+  "stringValue": "CVXQxQ6MtBCwcpKMsEZTwzMNqR7xHvoMNwsSqyNHndVr"
+ },
+ "orderAuthorityAddressDst": {
+  "Base64Value": "wMA4R4ymRDENnQUp7dsCf9V+/W4=",
+  "bytesArrayValue": "[192,192,56,71,140,166,68,49,13,157,5,41,237,219,2,127,213,126,253,110]",
+  "stringValue": "TTYP1ZPMXxtVZ4s4uKtpaPekx81f7xRTSG"
+ },
+ "allowedTakerDst": {
+  "Base64Value": "VVziNsAiBpW2g0G8SMaNUiEMw1s=",
+  "bytesArrayValue": "[85,92,226,54,192,34,6,149,182,131,65,188,72,198,141,82,33,12,195,91]",
+  "stringValue": "THkZi2uEBzBFKZeGKKGR2vSUsTq4tqQtUx"
+ },
+ "allowedCancelBeneficiarySrc": {
+  "Base64Value": null,
+  "bytesArrayValue": "",
+  "stringValue": null
+ },
+ "state": "Fulfilled",
+ "externalCallState": "NoExtCall",
+ "referralCode": 4850,
+ "percentFee": {
+  "bytesValue": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABz94A=",
+  "bytesArrayValue": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,115,247,128]",
+  "bigIntegerValue": 7600000,
+  "stringValue": "7600000"
+ },
+ "finalPercentFee": {
+  "bytesValue": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABz94A=",
+  "bytesArrayValue": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,115,247,128]",
+  "bigIntegerValue": 7600000,
+  "stringValue": "7600000"
+ },
+ "fixFee": {
+  "bytesValue": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADk4cA=",
+  "bytesArrayValue": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,228,225,192]",
+  "bigIntegerValue": 15000000,
+  "stringValue": "15000000"
+ },
+ "unlockBeneficiarySrc": null,
+ "cancelBeneficiarySrc": null,
+ "taker": {
+  "Base64Value": "VVziNsAiBpW2g0G8SMaNUiEMw1s=",
+  "bytesArrayValue": "[85,92,226,54,192,34,6,149,182,131,65,188,72,198,141,82,33,12,195,91]",
+  "stringValue": "THkZi2uEBzBFKZeGKKGR2vSUsTq4tqQtUx"
+ },
+ "unlockAuthorityDst": {
+  "Base64Value": "VVziNsAiBpW2g0G8SMaNUiEMw1s=",
+  "bytesArrayValue": "[85,92,226,54,192,34,6,149,182,131,65,188,72,198,141,82,33,12,195,91]",
+  "stringValue": "THkZi2uEBzBFKZeGKKGR2vSUsTq4tqQtUx"
+ },
+ "affiliateFee": null,
+ "createdSrcEventMetadata": {
+  "transactionHash": {
+   "stringValue": "3UTFrchGQ1FrdEuyL8D8JraAvxgoyLZRwbMTBLTJP5wugpPsKZFpzvzzQFVwcho2of1BnEj8MBRDYE666BpweDXB",
+   "bytesValue": "e7VJuNaw8oACdlS+aryiRlh34Q7MFXOKctQLhQJi4T+p+jAa8ASQgIlfP7R/iBAgdOvlNCB9gHyI8ci49FLsDg==",
+   "bytesArrayValue": "[123,181,73,184,214,176,242,128,2,118,84,190,106,188,162,70,88,119,225,14,204,21,115,138,114,212,11,133,2,98,225,63,169,250,48,26,240,4,144,128,137,95,63,180,127,136,16,32,116,235,229,52,32,125,128,124,136,241,200,184,244,82,236,14]"
+  },
+  "blockNumber": 474220452,
+  "blockHash": {
+   "bytesValue": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABxEB6Q=",
+   "bytesArrayValue": "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,28,68,7,164]",
+   "stringValue": "1111111111111111111111111111iuWDh"
+  },
+  "blockTimeStamp": 1795711654,
+  "initiator": {
+   "Base64Value": "qr80+v++8IxGowealCUS9BvstuNKnS4fK6Z9iZXtEsE=",
+   "bytesArrayValue": "[170,191,52,250,255,190,240,140,70,163,7,154,148,37,18,244,27,236,182,227,74,157,46,31,43,166,125,137,149,237,18,193]",
+   "stringValue": "CVXQxQ6MtBCwcpKMsEZTwzMNqR7xHvoMNwsSqyNHndVr"
+  }
+ },
+ "fulfilledDstEventMetadata": {
+  "transactionHash": {
+   "stringValue": "119bda49b9224cdb1b672dd873a7e8d1e2fadf4fc826d340b6d9c0f86179e376",
+   "bytesValue": "EZvaSbkiTNsbZy3Yc6fo0eL630/IJtNAttnA+GF543Y=",
+   "bytesArrayValue": "[17,155,218,73,185,34,76,219,27,103,45,216,115,167,232,209,226,250,223,79,200,38,211,64,182,217,192,248,97,121,227,118]"
+  },
+  "blockNumber": 88345799,
+  "blockHash": {
+   "bytesValue": "AAAAAAVEDMcgEkttdNDte5Cz5Nj2uNBIn977k4LtuEg=",
+   "bytesArrayValue": "[0,0,0,0,5,68,12,199,32,18,75,109,116,208,237,123,144,179,228,216,246,184,208,72,159,222,251,147,130,237,184,72]",
+   "stringValue": "0x0000000005440cc720124b6d74d0ed7b90b3e4d8f6b8d0489fdefb9382edb848"
+  },
+  "blockTimeStamp": 1795711659,
+  "initiator": {
+   "Base64Value": "VVziNsAiBpW2g0G8SMaNUiEMw1s=",
+   "bytesArrayValue": "[85,92,226,54,192,34,6,149,182,131,65,188,72,198,141,82,33,12,195,91]",
+   "stringValue": "THkZi2uEBzBFKZeGKKGR2vSUsTq4tqQtUx"
+  }
+ },
+ "sentUnlockDstEventInfo": {
+  "transactionMetadata": null,
+  "submissionId": {
+   "bytesValue": null,
+   "bytesArrayValue": null,
+   "stringValue": null
+  }
+ },
+ "claimedUnlockSrcEventInfo": {
+  "transactionMetadata": null,
+  "submissionId": {
+   "bytesValue": null,
+   "bytesArrayValue": null,
+   "stringValue": null
+  }
+ },
+ "orderCancelledDstEventMetadata": null,
+ "sentOrderCancelDstEventInfo": {
+  "transactionMetadata": null,
+  "submissionId": {
+   "bytesValue": null,
+   "bytesArrayValue": null,
+   "stringValue": null
+  }
+ },
+ "claimedOrderCancelSrcEventInfo": {
+  "transactionMetadata": null,
+  "submissionId": {
+   "bytesValue": null,
+   "bytesArrayValue": null,
+   "stringValue": null
+  }
+ },
+ "preswapData": null,
+ "externalCallData": null,
+ "orderMetadata": {
+  "version": 1,
+  "creationProcessType": "SrcAmountSet",
+  "origin": "DeSwap",
+  "additionalTakerIncentiveBps": 0,
+  "operatingExpensesAmount": "10622926",
+  "recommendedTakeAmount": "18962787014",
+  "metadata": "0x0000000000000000000000000000000000000000",
+  "promotionType": "None",
+  "orderTradeType": "Market",
+  "partnerFeeBps": null,
+  "srcProtocolChainId": null,
+  "dstProtocolChainId": null
+ }
+}

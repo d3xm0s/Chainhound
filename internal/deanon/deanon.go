@@ -1,9 +1,7 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package deanon
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"strings"
@@ -11,21 +9,35 @@ import (
 	"github.com/d3xm0s/chainhound/internal/chains"
 	"github.com/d3xm0s/chainhound/internal/osint"
 	"github.com/d3xm0s/chainhound/internal/profile"
-) // Flow - aggregated money movement with one counterparty
+	"github.com/d3xm0s/chainhound/internal/workprogress"
+)
+
+// Flow aggregates one asset and network for a counterparty.
 type Flow struct {
+	TotalExact   string  `json:"total_exact,omitempty"`
 	Counterparty string  `json:"counterparty"`
 	Total        float64 `json:"total"`
 	Count        int     `json:"count"`
 	Asset        string  `json:"asset"`
+	AssetID      string  `json:"asset_id,omitempty"`
+	Chain        string  `json:"chain"`
 	Label        string  `json:"label,omitempty"`
 }
 
 // FundingHop - one step back in the funding chain
 type FundingHop struct {
-	Hop      int    `json:"hop"`
-	Address  string `json:"address"`
-	Label    string `json:"label,omitempty"`
-	Category string `json:"category,omitempty"`
+	Hop       int     `json:"hop"`
+	Address   string  `json:"address"`
+	Recipient string  `json:"recipient"`
+	TxID      string  `json:"tx_id"`
+	EventID   string  `json:"event_id,omitempty"`
+	Timestamp int64   `json:"timestamp"`
+	Amount    float64 `json:"amount"`
+	Asset     string  `json:"asset"`
+	AssetID   string  `json:"asset_id,omitempty"`
+	Label     string  `json:"label,omitempty"`
+	Category  string  `json:"category,omitempty"`
+	Chain     string  `json:"chain,omitempty"`
 }
 
 // Pivot - generated OSINT search lead
@@ -37,99 +49,147 @@ type Pivot struct {
 // aggKey - counterparty plus asset aggregation key
 type aggKey struct {
 	cp    string
+	chain string
 	asset string
 }
 
-// Report - the full deanonymization dossier
+// Report contains public address evidence from a bounded sample.
 type Report struct {
-	Base          *profile.Profile   `json:"base"`
-	VolumeIn      map[string]float64 `json:"volume_in"`
-	VolumeOut     map[string]float64 `json:"volume_out"`
-	TopSources    []Flow             `json:"top_sources"`
-	TopDests      []Flow             `json:"top_dests"`
-	FundingChain  []FundingHop       `json:"funding_chain"`
-	MixerFindings []string           `json:"mixer_findings"`
-	SocialPivots  []Pivot            `json:"social_pivots"`
+	Base      *profile.Profile   `json:"base"`
+	VolumeIn  map[string]float64 `json:"volume_in"`
+	VolumeOut map[string]float64 `json:"volume_out"`
+	// VolumeInExact and VolumeOutExact carry the same totals as exact decimals
+	// for every asset whose transfers all came with exact units: a float sum
+	// drifts, and then what came in no longer equals what went out.
+	VolumeInExact   map[string]string `json:"volume_in_exact,omitempty"`
+	VolumeOutExact  map[string]string `json:"volume_out_exact,omitempty"`
+	TopSources      []Flow            `json:"top_sources"`
+	TopDests        []Flow            `json:"top_dests"`
+	UnattributedIn  []Flow            `json:"unattributed_in,omitempty"`
+	UnattributedOut []Flow            `json:"unattributed_out,omitempty"`
+	FundingChain    []FundingHop      `json:"funding_chain"`
+	MixerFindings   []string          `json:"mixer_findings"`
+	SocialPivots    []Pivot           `json:"social_pivots"`
+	Coverage        chains.Coverage   `json:"coverage"`
 }
 
-// Build - assemble the complete dossier on the wallet holder
 func Build(addr string) (*Report, error) {
-	base, err := profile.Build(addr)
+	return BuildWithProgress(context.Background(), addr, nil)
+}
+
+func WorkUnits(adapter chains.Adapter) int { return profile.WorkUnits(adapter) + 3 }
+
+func BuildWithProgress(ctx context.Context, addr string, counter *workprogress.Counter) (*Report, error) {
+	if counter == nil {
+		adapter := chains.AdapterFor(chains.Detect(addr))
+		if adapter == nil {
+			return nil, fmt.Errorf("unrecognized address format: %s", addr)
+		}
+		counter = workprogress.New(ctx, WorkUnits(adapter), nil)
+	}
+	base, transfers, err := profile.BuildWithProgress(ctx, addr, counter)
 	if err != nil {
 		return nil, err
 	}
 	r := &Report{
-		Base:      base,
-		VolumeIn:  map[string]float64{},
-		VolumeOut: map[string]float64{},
+		Base:           base,
+		VolumeIn:       map[string]float64{},
+		VolumeOut:      map[string]float64{},
+		VolumeInExact:  map[string]string{},
+		VolumeOutExact: map[string]string{},
+		Coverage:       base.Coverage,
 	}
 
-	chain := chains.Detect(addr)
-	adapter := chains.AdapterFor(chain)
-	if adapter == nil {
-		return r, nil
+	if err := counter.Stage("flows"); err != nil {
+		return nil, err
 	}
-	transfers, err := adapter.Transfers(addr, 100)
+	amountCounts := addFlows(r, base.Address, transfers)
+	r.MixerFindings = mixerAnalysis(base.Address, transfers, base.Touchpoints, amountCounts)
+	if err := counter.Finish("flows", ""); err != nil {
+		return nil, err
+	}
+	if err := counter.Stage("funding"); err != nil {
+		return nil, err
+	}
+	r.FundingChain, err = fundingChain(ctx, base.FirstFundingTransfer, base.Address, 4, &r.Coverage, chains.AdapterFor, counter)
 	if err != nil {
-		return r, nil
+		return nil, err
 	}
+	if err := counter.Finish("funding", ""); err != nil {
+		return nil, err
+	}
+	if err := counter.Stage("pivots"); err != nil {
+		return nil, err
+	}
+	r.SocialPivots = pivots(base.Address, base.ENS, base.Chain)
+	return r, counter.Finish("pivots", "")
+}
 
-	// aggregate volumes and counterparties
+func addFlows(r *Report, addr string, transfers []chains.Transfer) map[string]int {
+	if r.VolumeInExact == nil {
+		r.VolumeInExact = map[string]string{}
+	}
+	if r.VolumeOutExact == nil {
+		r.VolumeOutExact = map[string]string{}
+	}
 	inAgg := map[aggKey]*Flow{}
 	outAgg := map[aggKey]*Flow{}
+	unknownIn := map[aggKey]*Flow{}
+	unknownOut := map[aggKey]*Flow{}
 	amountCounts := map[string]int{}
 	for _, t := range transfers {
-		isIn := sameFold(t.To, addr)
-		cp := t.To
-		if isIn {
-			cp = t.From
+		from, to := chains.CanonicalAddress(t.From), chains.CanonicalAddress(t.To)
+		if from == to || (from != addr && to != addr) {
+			continue
 		}
-		k := aggKey{cp, t.Asset}
-		if isIn {
-			r.VolumeIn[t.Asset] += t.Amount
-			f, ok := inAgg[k]
-			if !ok {
-				f = &Flow{Counterparty: cp, Asset: t.Asset}
-				inAgg[k] = f
-			}
-			f.Total += t.Amount
-			f.Count++
-		} else {
-			r.VolumeOut[t.Asset] += t.Amount
-			f, ok := outAgg[k]
-			if !ok {
-				f = &Flow{Counterparty: cp, Asset: t.Asset}
-				outAgg[k] = f
-			}
-			f.Total += t.Amount
-			f.Count++
+		cp, volumes, exactVolumes, flows := to, r.VolumeOut, r.VolumeOutExact, outAgg
+		if to == addr {
+			cp, volumes, exactVolumes, flows = from, r.VolumeIn, r.VolumeInExact, inAgg
 		}
-		if t.Amount >= 0.0001 {
-			amountCounts[fmt.Sprintf("%.6f %s", t.Amount, t.Asset)]++
+		if cp == "" {
+			flows = unknownOut
+			if to == addr {
+				flows = unknownIn
+			}
+		}
+		asset := t.AssetID
+		if asset == "" || asset == "native" {
+			asset = t.Asset
+		}
+		k := aggKey{cp: cp, chain: t.Chain, asset: asset}
+		qualifiedAsset := t.Chain + "/" + asset
+		exactTotal, counted := exactVolumes[qualifiedAsset]
+		if !counted {
+			exactTotal = "0"
+		}
+		volumes[qualifiedAsset], exactVolumes[qualifiedAsset] = t.AddAmount(volumes[qualifiedAsset], exactTotal)
+		f, ok := flows[k]
+		if !ok {
+			f = &Flow{TotalExact: "0", Counterparty: cp, Asset: t.Asset, AssetID: t.AssetID, Chain: t.Chain}
+			flows[k] = f
+		}
+		f.Total, f.TotalExact = t.AddAmount(f.Total, f.TotalExact)
+		f.Count++
+		if cp != "" && t.Amount >= 0.0001 {
+			amountCounts[fmt.Sprintf("%.6f %s", t.Amount, qualifiedAsset)]++
+		}
+	}
+	for _, exact := range []map[string]string{r.VolumeInExact, r.VolumeOutExact} {
+		for asset, total := range exact {
+			if total == "" { // one transfer without exact units makes the whole total approximate
+				delete(exact, asset)
+			}
 		}
 	}
 	r.TopSources = topFlows(inAgg, 8)
 	r.TopDests = topFlows(outAgg, 8)
+	r.UnattributedIn = topFlows(unknownIn, len(unknownIn))
+	r.UnattributedOut = topFlows(unknownOut, len(unknownOut))
 
-	// label counterparties in top flows
-	for _, f := range append(append([]Flow{}, r.TopSources...), r.TopDests...) {
-		if l, ok := osint.Lookup(f.Counterparty); ok {
-			f.Label = l.Name
-		}
-	}
-
-	// mixer identification
-	r.MixerFindings = mixerAnalysis(addr, transfers, base.Touchpoints, amountCounts)
-
-	// walk the funding chain back to a labeled origin
-	r.FundingChain = fundingChain(base.FirstFunder, addr, 4)
-
-	// social pivots - where the holder might have leaked himself
-	r.SocialPivots = pivots(addr, base.ENS, chain)
-	return r, nil
+	return amountCounts
 }
 
-// mixerAnalysis - identify exactly which mixer laundered the funds
+// mixerAnalysis describes labeled interactions and repeated transfer values.
 func mixerAnalysis(addr string, transfers []chains.Transfer, tps []profile.Touchpoint, amountCounts map[string]int) []string {
 	var out []string
 	seen := map[string]bool{}
@@ -140,103 +200,109 @@ func mixerAnalysis(addr string, transfers []chains.Transfer, tps []profile.Touch
 			continue
 		}
 		seen[tp.Address] = true
-		pool := poolName(tp.Name)
-		direction := "through"
+		var inbound, outbound bool
 		for _, t := range transfers {
-			if sameFold(t.To, tp.Address) {
-				direction = "deposited into"
+			if sameFold(t.To, tp.Address) && sameFold(t.From, addr) {
+				outbound = true
 			}
-			if sameFold(t.From, tp.Address) {
-				direction = "withdrew from"
+			if sameFold(t.From, tp.Address) && sameFold(t.To, addr) {
+				inbound = true
 			}
 		}
-		out = append(out, fmt.Sprintf("funds %s %s (%s) - pool denomination narrows the anonymity set", direction, tp.Name, pool))
-	}
-
-	// tornado-style denominations without a label - unlabeled mixer fork
-	tornadoDenoms := map[float64]bool{0.1: true, 1: true, 10: true, 100: true, 1000: true}
-	for _, t := range transfers {
-		if t.Asset == "ETH" && tornadoDenoms[round1(t.Amount)] {
-			out = append(out, fmt.Sprintf("exact %.1f ETH flow detected - Tornado-style fixed denomination, possible unlabeled mixer fork", round1(t.Amount)))
-			break
+		if outbound {
+			out = append(out, "sample includes transfers to "+tp.Name+" (mixer label)")
+		}
+		if inbound {
+			out = append(out, "sample includes transfers from "+tp.Name+" (mixer label)")
 		}
 	}
 
-	// coinjoin pattern - many identical outputs
 	for k, c := range amountCounts {
 		if c >= 5 {
-			out = append(out, fmt.Sprintf("%d identical flows of %s - CoinJoin/mixing signature (Wasabi, Whirlpool or JoinMarket style)", c, k))
+			out = append(out, fmt.Sprintf("%d transfers share the rounded amount %s in the sample", c, k))
 		}
 	}
 	return out
 }
 
-func poolName(label string) string {
-	if strings.Contains(label, "Tornado") {
-		return label
+// fundingChain reports ordered inbound observations for the same network and asset.
+func fundingChain(ctx context.Context, first *chains.Transfer, root string, maxHops int, coverage *chains.Coverage, adapterFor func(string) chains.Adapter, counter *workprogress.Counter) ([]FundingHop, error) {
+	if first == nil {
+		return nil, nil
 	}
-	return "unknown pool"
-}
-
-func round1(x float64) float64 {
-	if x < 0 {
-		return -round1(-x)
-	}
-	return float64(int(x*10+0.5)) / 10
-}
-
-// fundingChain - walk back through funders until a labeled entity or depth limit
-// the end of this chain is where the holder can be legally identified
-func fundingChain(firstFunder, root string, maxHops int) []FundingHop {
 	var out []FundingHop
-	cur := firstFunder
-	seen := map[string]bool{strings.ToLower(root): true}
-	for hop := 1; hop <= maxHops && cur != ""; hop++ {
-		lk := strings.ToLower(cur)
-		if seen[lk] || isZero(cur) {
+	transfer := *first
+	seen := map[string]bool{chains.CanonicalAddress(root): true}
+	for hop := 1; hop <= maxHops; hop++ {
+		cur := chains.CanonicalAddress(transfer.From)
+		if seen[cur] || cur == "" || isZero(cur) {
 			break
 		}
-		seen[lk] = true
-		h := FundingHop{Hop: hop, Address: cur}
-		if l, ok := osint.Lookup(cur); ok {
+		if err := counter.FundingHop(hop, transfer.Chain); err != nil {
+			return nil, err
+		}
+		seen[cur] = true
+		h := FundingHop{
+			Hop: hop, Address: cur, Chain: transfer.Chain, Recipient: transfer.To,
+			TxID: transfer.TxID, EventID: transfer.EventID, Timestamp: transfer.Timestamp, Amount: transfer.Amount,
+			Asset: transfer.Asset, AssetID: transfer.AssetID,
+		}
+		if l, ok := osint.LookupOnChain(cur, transfer.Chain); ok {
 			h.Label = l.Name
 			h.Category = l.Category
 			out = append(out, h)
 			break
 		}
 		out = append(out, h)
-		next := firstFunderOf(cur)
-		if next == "" {
+		if hop == maxHops {
 			break
 		}
-		cur = next
+		adapter := adapterFor(transfer.Chain)
+		if adapter == nil {
+			break
+		}
+		transfers, readCoverage, err := chains.ReadTransfersProgress(ctx, adapter, cur, 50, nil)
+		if err != nil {
+			return nil, err
+		}
+		coverage.Merge(readCoverage)
+		next := earlierInbound(transfers, cur, transfer)
+		if next == nil {
+			if readCoverage.Succeeded > 0 {
+				coverage.Limits = append(coverage.Limits, chains.ReadLimit{
+					Address: cur, Chain: transfer.Chain, Source: "sampled funding hops",
+					Detail: "no strictly earlier inbound transfer of the same asset in the retrieved sample",
+				})
+			}
+			break
+		}
+		transfer = *next
 	}
-	return out
+	return out, nil
 }
 
-// firstFunderOf - earliest inbound sender for an address
-func firstFunderOf(addr string) string {
-	chain := chains.Detect(addr)
-	adapter := chains.AdapterFor(chain)
-	if adapter == nil {
-		return ""
+func earlierInbound(transfers []chains.Transfer, addr string, outgoing chains.Transfer) *chains.Transfer {
+	asset := outgoing.AssetID
+	if asset == "" {
+		asset = outgoing.Asset
 	}
-	transfers, err := adapter.Transfers(addr, 50)
-	if err != nil {
-		return ""
-	}
-	var earliest int64
-	funder := ""
+	var earliest *chains.Transfer
 	for _, t := range transfers {
-		if !sameFold(t.To, addr) || t.Timestamp == 0 || isZero(t.From) {
+		inboundAsset := t.AssetID
+		if inboundAsset == "" {
+			inboundAsset = t.Asset
+		}
+		if !sameFold(t.To, addr) || sameFold(t.From, addr) || t.Timestamp <= 0 || t.Timestamp >= outgoing.Timestamp ||
+			t.From == "" || isZero(t.From) || t.TxID == "" || t.Amount <= 0 ||
+			t.Chain != outgoing.Chain || asset == "" || inboundAsset != asset {
 			continue
 		}
-		if earliest == 0 || t.Timestamp < earliest {
-			earliest = t.Timestamp
-			funder = t.From
+		if earliest == nil || t.Timestamp < earliest.Timestamp {
+			selected := t
+			earliest = &selected
 		}
 	}
-	return funder
+	return earliest
 }
 
 // isZero - zero address, mints have no real sender
@@ -321,13 +387,28 @@ func topFlows(agg map[aggKey]*Flow, n int) []Flow {
 	for _, f := range agg {
 		out = append(out, *f)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Total > out[j].Total })
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		switch {
+		case a.Count != b.Count:
+			return a.Count > b.Count
+		case a.Chain != b.Chain:
+			return a.Chain < b.Chain
+		case a.Asset != b.Asset:
+			return a.Asset < b.Asset
+		case a.AssetID != b.AssetID:
+			return a.AssetID < b.AssetID
+		case a.Total != b.Total:
+			return a.Total > b.Total
+		}
+		return a.Counterparty < b.Counterparty
+	})
 	if len(out) > n {
 		out = out[:n]
 	}
 	// reattach labels
 	for i := range out {
-		if l, ok := osint.Lookup(out[i].Counterparty); ok {
+		if l, ok := osint.LookupOnChain(out[i].Counterparty, out[i].Chain); ok {
 			out[i].Label = l.Name
 		}
 	}
@@ -335,11 +416,5 @@ func topFlows(agg map[aggKey]*Flow, n int) []Flow {
 }
 
 func sameFold(a, b string) bool {
-	if a == b {
-		return true
-	}
-	if len(a) == len(b) && strings.HasPrefix(a, "0x") {
-		return strings.EqualFold(a, b)
-	}
-	return false
+	return chains.CanonicalAddress(a) == chains.CanonicalAddress(b)
 }

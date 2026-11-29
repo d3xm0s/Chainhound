@@ -1,0 +1,122 @@
+[
+ {
+  "chainId": 1,
+  "name": "Ethereum",
+  "explorerUrl": "https://etherscan.io"
+ },
+ {
+  "chainId": 4326,
+  "name": "MegaETH",
+  "explorerUrl": "https://megaeth.blockscout.com"
+ },
+ {
+  "chainId": 10,
+  "name": "Optimism",
+  "explorerUrl": "https://optimistic.etherscan.io"
+ },
+ {
+  "chainId": 137,
+  "name": "Polygon",
+  "explorerUrl": "https://polygonscan.com"
+ },
+ {
+  "chainId": 42161,
+  "name": "Arbitrum",
+  "explorerUrl": "https://arbiscan.io"
+ },
+ {
+  "chainId": 43114,
+  "name": "Avalanche",
+  "explorerUrl": "https://snowscan.xyz"
+ },
+ {
+  "chainId": 324,
+  "name": "zkSync",
+  "explorerUrl": "https://explorer.zksync.io"
+ },
+ {
+  "chainId": 8453,
+  "name": "Base",
+  "explorerUrl": "https://basescan.org"
+ },
+ {
+  "chainId": 59144,
+  "name": "Linea",
+  "explorerUrl": "https://lineascan.build"
+ },
+ {
+  "chainId": 480,
+  "name": "World Chain",
+  "explorerUrl": "https://worldchain-mainnet-explorer.alchemy.com"
+ },
+ {
+  "chainId": 57073,
+  "name": "Ink",
+  "explorerUrl": "https://explorer.inkonchain.com"
+ },
+ {
+  "chainId": 1868,
+  "name": "Soneium",
+  "explorerUrl": "https://soneium.blockscout.com"
+ },
+ {
+  "chainId": 130,
+  "name": "Unichain",
+  "explorerUrl": "https://uniscan.xyz"
+ },
+ {
+  "chainId": 56,
+  "name": "BNB Smart Chain",
+  "explorerUrl": "https://bscscan.com"
+ },
+ {
+  "chainId": 34268394551451,
+  "name": "Solana",
+  "explorerUrl": "https://solscan.io"
+ },
+ {
+  "chainId": 999,
+  "name": "HyperEVM",
+  "explorerUrl": "https://hyperevmscan.io/"
+ },
+ {
+  "chainId": 9745,
+  "name": "Plasma",
+  "explorerUrl": "https://plasmascan.to"
+ },
+ {
+  "chainId": 143,
+  "name": "Monad",
+  "explorerUrl": "https://monadvision.com"
+ },
+ {
+  "chainId": 4217,
+  "name": "Tempo",
+  "explorerUrl": "https://explore.mainnet.tempo.xyz"
+ },
+ {
+  "chainId": 728126428,
+  "name": "TRON",
+  "explorerUrl": "https://tronscan.org"
+ },
+ {
+  "chainId": 4663,
+  "name": "Robinhood",
+  "explorerUrl": "https://robinhoodchain.blockscout.com"
+ },
+ {
+  "chainId": 5042,
+  "name": "ARC",
+  "explorerUrl": "https://explorer.arc.io"
+ },
+ {
+  "chainId": 1337,
+  "name": "HyperCore",
+  "explorerUrl": "https://app.hyperliquid.xyz/explorer"
+ },
+ {
+  "chainId": 2337,
+  "name": "Lighter",
+  "explorerUrl": "https://app.lighter.xyz/explorer"
+ }
+]

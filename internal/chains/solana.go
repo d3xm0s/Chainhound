@@ -1,24 +1,38 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package chains
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
 	"strconv"
+	"sync"
 	"time"
+
+	"github.com/d3xm0s/chainhound/internal/netx"
 )
 
-// Solana - adapter over the public mainnet RPC
-type Solana struct{}
+// Solana - adapter over a mainnet JSON-RPC endpoint.
+type Solana struct {
+	endpoint string
+}
 
-const solRPCEndpoint = "https://api.mainnet-beta.solana.com"
+const solRPCEndpoint = "https://api.mainnet.solana.com"
+
+var solPublicRPC struct {
+	sync.Mutex
+	nextRequest time.Time
+	retryAfter  time.Time
+}
 
 type solRPCReq struct {
-	JSONRPC string        `json:"jsonrpc"`
-	ID      int           `json:"id"`
-	Method  string        `json:"method"`
-	Params  []interface{} `json:"params"`
+	JSONRPC string `json:"jsonrpc"`
+	ID      int    `json:"id"`
+	Method  string `json:"method"`
+	Params  []any  `json:"params"`
 }
 
 type solRPCResp struct {
@@ -30,276 +44,178 @@ type solRPCResp struct {
 	} `json:"error"`
 }
 
-func solCall(method string, params []interface{}, out interface{}) error {
-	req := solRPCReq{JSONRPC: "2.0", ID: 1, Method: method, Params: params}
-	var resp solRPCResp
-	if err := postJSON(solRPCEndpoint, req, &resp); err != nil {
+type solHTTPError struct {
+	status int
+}
+
+func (e *solHTTPError) Error() string { return fmt.Sprintf("solana RPC HTTP %d", e.status) }
+
+func (s *Solana) rpcEndpoint() string {
+	if s.endpoint != "" {
+		return s.endpoint
+	}
+	if configured := os.Getenv("CHAINHOUND_SOLANA_RPC"); configured != "" {
+		return configured
+	}
+	return solRPCEndpoint
+}
+
+func (s *Solana) call(method string, params []any, out any) error {
+	endpoint := s.rpcEndpoint()
+	public := endpoint == solRPCEndpoint
+	if public {
+		solPublicRPC.Lock()
+		defer solPublicRPC.Unlock()
+		if time.Now().Before(solPublicRPC.retryAfter) {
+			return &solHTTPError{http.StatusTooManyRequests}
+		}
+		if wait := time.Until(solPublicRPC.nextRequest); wait > 0 {
+			time.Sleep(wait)
+		}
+		// The shared endpoint documents a 40-call ceiling per method per 10 seconds.
+		solPublicRPC.nextRequest = time.Now().Add(300 * time.Millisecond)
+	}
+	payload, err := json.Marshal(solRPCReq{JSONRPC: "2.0", ID: 1, Method: method, Params: params})
+	if err != nil {
 		return err
 	}
-	if resp.Error != nil {
-		return &rpcError{msg: resp.Error.Message}
+	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(payload))
+	if err != nil {
+		return errors.New("invalid Solana RPC URL")
 	}
-	if len(resp.Result) == 0 {
-		return &rpcError{msg: "empty result"}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "Chainhound/1.0")
+	res, err := httpClient.Do(req)
+	if err != nil {
+		// The configured RPC URL may include credentials.
+		return errors.New("Solana RPC request failed")
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusOK {
+		if public && res.StatusCode == http.StatusTooManyRequests {
+			solPublicRPC.retryAfter = time.Now().Add(10 * time.Second)
+			if seconds, err := strconv.Atoi(res.Header.Get("Retry-After")); err == nil && seconds > 0 {
+				solPublicRPC.retryAfter = time.Now().Add(time.Duration(seconds) * time.Second)
+			} else if date, err := http.ParseTime(res.Header.Get("Retry-After")); err == nil && date.After(time.Now()) {
+				solPublicRPC.retryAfter = date
+			}
+		}
+		return &solHTTPError{res.StatusCode}
+	}
+	var resp solRPCResp
+	if err := json.NewDecoder(io.LimitReader(res.Body, maxResponse)).Decode(&resp); err != nil {
+		return fmt.Errorf("decode Solana RPC response: %w", err)
+	}
+	if resp.ID != 1 {
+		return errors.New("Solana RPC response ID does not match request")
+	}
+	if resp.Error != nil {
+		return fmt.Errorf("solana: %s", netx.RPCDiagnostic(resp.Error.Code, resp.Error.Message))
+	}
+	if len(resp.Result) == 0 || string(resp.Result) == "null" {
+		return errors.New("Solana RPC returned a null result")
 	}
 	return json.Unmarshal(resp.Result, out)
 }
 
-// solCallBatch - many RPC calls in one HTTP request, deep traces need this
-func solCallBatch(reqs []solRPCReq) ([]solRPCResp, error) {
-	var resp []solRPCResp
-	if err := postJSON(solRPCEndpoint, reqs, &resp); err != nil {
-		return nil, err
-	}
-	return resp, nil
-}
-
-type rpcError struct{ msg string }
-
-func (e *rpcError) Error() string { return "solana rpc: " + e.msg }
-
 type solSignature struct {
-	Signature string      `json:"signature"`
-	BlockTime int64       `json:"blockTime"`
-	Err       interface{} `json:"err"`
-}
-
-type solTokenBalance struct {
-	AccountIndex  int    `json:"accountIndex"`
-	Mint          string `json:"mint"`
-	Owner         string `json:"owner"`
-	UITokenAmount struct {
-		UIAmountString string `json:"uiAmountString"`
-	} `json:"uiTokenAmount"`
-}
-
-type solTransaction struct {
-	BlockTime int64 `json:"blockTime"`
-	Meta      struct {
-		PreBalances       []uint64          `json:"preBalances"`
-		PostBalances      []uint64          `json:"postBalances"`
-		PreTokenBalances  []solTokenBalance `json:"preTokenBalances"`
-		PostTokenBalances []solTokenBalance `json:"postTokenBalances"`
-	} `json:"meta"`
-	Transaction struct {
-		Message struct {
-			AccountKeys json.RawMessage `json:"accountKeys"`
-		} `json:"message"`
-	} `json:"transaction"`
+	Signature string `json:"signature"`
+	BlockTime int64  `json:"blockTime"`
+	Err       any    `json:"err"`
 }
 
 func (s *Solana) Chain() string { return "solana" }
 
+func (s *Solana) signatures(addr string, limit int) ([]solSignature, error) {
+	var signatures []solSignature
+	err := s.call("getSignaturesForAddress", []any{addr, map[string]any{
+		"limit": min(max(limit, 1), 1000), "commitment": "finalized",
+	}}, &signatures)
+	return signatures, err
+}
+
 func (s *Solana) Info(addr string) (*AddressInfo, error) {
-	var bal struct {
-		Value uint64 `json:"value"`
+	var balance struct {
+		Value *uint64 `json:"value"`
 	}
-	if err := solCall("getBalance", []interface{}{addr}, &bal); err != nil {
+	if err := s.call("getBalance", []any{addr, map[string]string{"commitment": "finalized"}}, &balance); err != nil {
 		return nil, err
 	}
-	var sigs []solSignature
-	_ = solCall("getSignaturesForAddress", []interface{}{addr, map[string]int{"limit": 1000}}, &sigs)
+	if balance.Value == nil {
+		return nil, errors.New("missing Solana balance")
+	}
+	signatures, err := s.signatures(addr, 1000)
 	return &AddressInfo{
-		Address: addr,
-		Chain:   "solana",
-		Balance: float64(bal.Value) / 1e9,
-		Asset:   "SOL",
-		TxCount: len(sigs),
+		Address: addr, Chain: s.Chain(), Balance: float64(*balance.Value) / 1e9,
+		Asset: "SOL", TxCount: len(signatures), TxCountUnavailable: err != nil || len(signatures) >= 1000,
 	}, nil
 }
 
-// solAccountKeys - accountKeys comes as objects in jsonParsed, strings otherwise
-func solAccountKeys(raw json.RawMessage) []string {
-	var objs []struct {
-		Pubkey string `json:"pubkey"`
+func (s *Solana) Transfers(addr string, limit int) ([]Transfer, error) {
+	transfers, coverage := s.readTransfers(addr, limit)
+	if coverage.Failed > 0 {
+		return transfers, fmt.Errorf("solana transfer reads: %d/%d succeeded: %s",
+			coverage.Succeeded, coverage.Attempted, coverage.Failures[0].Error)
 	}
-	if err := json.Unmarshal(raw, &objs); err == nil && len(objs) > 0 {
-		keys := make([]string, 0, len(objs))
-		for _, o := range objs {
-			keys = append(keys, o.Pubkey)
-		}
-		return keys
-	}
-	var strs []string
-	if err := json.Unmarshal(raw, &strs); err == nil {
-		return strs
-	}
-	return nil
+	return transfers, nil
 }
 
-func (s *Solana) Transfers(addr string, limit int) ([]Transfer, error) {
-	var sigs []solSignature
-	if err := solCall("getSignaturesForAddress", []interface{}{addr, map[string]int{"limit": limit}}, &sigs); err != nil {
+func (s *Solana) readTransfers(addr string, limit int) ([]Transfer, Coverage) {
+	var coverage Coverage
+	provider := providerHost(s.rpcEndpoint())
+	signatures, err := s.signatures(addr, limit)
+	coverage.record(addr, s.Chain(), provider, "getSignaturesForAddress", err)
+	if err != nil {
+		return nil, coverage
+	}
+
+	var transfers []Transfer
+	var stopped error
+	seen := make(map[string]bool, len(signatures))
+	for _, sig := range signatures {
+		if sig.Err != nil || seen[sig.Signature] {
+			continue
+		}
+		seen[sig.Signature] = true
+		if stopped != nil {
+			coverage.record(addr, s.Chain(), provider, "getTransaction", fmt.Errorf("signature %s not fetched: %w", sig.Signature, stopped))
+			continue
+		}
+		tx, err := s.transaction(sig.Signature)
+		if err != nil {
+			coverage.record(addr, s.Chain(), provider, "getTransaction", fmt.Errorf("signature %s: %w", sig.Signature, err))
+			var status *solHTTPError
+			if errors.As(err, &status) && (status.status == http.StatusForbidden ||
+				status.status == http.StatusUnauthorized || status.status == http.StatusTooManyRequests) {
+				stopped = err
+			}
+			continue
+		}
+		coverage.record(addr, s.Chain(), provider, "getTransaction", nil)
+		if tx.BlockTime == 0 {
+			tx.BlockTime = sig.BlockTime
+		}
+		transfers = append(transfers, solTransfersFromTx(addr, sig.Signature, tx)...)
+	}
+	return transfers, coverage
+}
+
+func (s *Solana) transaction(signature string) (*solTransaction, error) {
+	if signature == "" {
+		return nil, errors.New("empty transaction signature")
+	}
+	var tx solTransaction
+	if err := s.call("getTransaction", []any{signature, map[string]any{
+		"encoding": "jsonParsed", "maxSupportedTransactionVersion": 1, "commitment": "finalized",
+	}}, &tx); err != nil {
 		return nil, err
 	}
-	var out []Transfer
-
-	// fetch transactions in RPC batches - one HTTP call per chunk
-	const chunk = 15
-	for start := 0; start < len(sigs); start += chunk {
-		end := start + chunk
-		if end > len(sigs) {
-			end = len(sigs)
-		}
-		part := sigs[start:end]
-		var reqs []solRPCReq
-		var valid []solSignature
-		for i, sig := range part {
-			if sig.Err != nil {
-				continue
-			}
-			reqs = append(reqs, solRPCReq{
-				JSONRPC: "2.0",
-				ID:      i + 1,
-				Method:  "getTransaction",
-				Params: []interface{}{
-					sig.Signature,
-					map[string]interface{}{"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0},
-				},
-			})
-			valid = append(valid, sig)
-		}
-		if len(reqs) == 0 {
-			continue
-		}
-		resps, err := solCallBatch(reqs)
-		if err != nil {
-			continue
-		}
-		byID := map[int]json.RawMessage{}
-		for _, r := range resps {
-			if r.Error == nil {
-				byID[r.ID] = r.Result
-			}
-		}
-		for i, sig := range valid {
-			raw, ok := byID[i+1]
-			if !ok {
-				continue
-			}
-			var tx solTransaction
-			if err := json.Unmarshal(raw, &tx); err != nil {
-				continue
-			}
-			out = append(out, solTransfersFromTx(sig.Signature, &tx)...)
-		}
-		if end < len(sigs) {
-			time.Sleep(100 * time.Millisecond)
-		}
+	if len(tx.Transaction.Signatures) == 0 || tx.Transaction.Signatures[0] != signature {
+		return nil, errors.New("returned transaction signature does not match request")
 	}
-	return out, nil
-}
-
-// solTransfersFromTx - extract value flows from one parsed transaction
-func solTransfersFromTx(sig string, tx *solTransaction) []Transfer {
-	var out []Transfer
-	keys := solAccountKeys(tx.Transaction.Message.AccountKeys)
-	if len(keys) == 0 {
-		return nil
+	if tx.Meta == nil {
+		return nil, errors.New("transaction metadata unavailable")
 	}
-	// native SOL movement from balance diffs
-	type delta struct {
-		account  string
-		lamports int64
-	}
-	var senders, receivers []delta
-	for i := range keys {
-		if i >= len(tx.Meta.PreBalances) || i >= len(tx.Meta.PostBalances) {
-			break
-		}
-		d := int64(tx.Meta.PostBalances[i]) - int64(tx.Meta.PreBalances[i])
-		if d < -5000 {
-			senders = append(senders, delta{keys[i], -d})
-		} else if d > 5000 {
-			receivers = append(receivers, delta{keys[i], d})
-		}
-	}
-	if len(senders) > 0 && len(receivers) > 0 {
-		main := senders[0]
-		for _, s2 := range senders {
-			if s2.lamports > main.lamports {
-				main = s2
-			}
-		}
-		for _, r := range receivers {
-			out = append(out, Transfer{
-				TxID:      sig,
-				Chain:     "solana",
-				From:      main.account,
-				To:        r.account,
-				Amount:    float64(r.lamports) / 1e9,
-				Asset:     "SOL",
-				Timestamp: tx.BlockTime,
-			})
-		}
-	}
-	// SPL token movement - diff per owner per mint
-	type tokenKey struct {
-		owner string
-		mint  string
-	}
-	diffs := map[tokenKey]float64{}
-	for _, p := range tx.Meta.PreTokenBalances {
-		if p.Owner == "" {
-			continue
-		}
-		amt, _ := strconv.ParseFloat(p.UITokenAmount.UIAmountString, 64)
-		diffs[tokenKey{p.Owner, p.Mint}] -= amt
-	}
-	for _, p := range tx.Meta.PostTokenBalances {
-		if p.Owner == "" {
-			continue
-		}
-		amt, _ := strconv.ParseFloat(p.UITokenAmount.UIAmountString, 64)
-		diffs[tokenKey{p.Owner, p.Mint}] += amt
-	}
-	type mintFlow struct {
-		sender    string
-		sent      float64
-		receivers map[string]float64
-	}
-	flows := map[string]*mintFlow{}
-	for k, d := range diffs {
-		f, ok := flows[k.mint]
-		if !ok {
-			f = &mintFlow{receivers: map[string]float64{}}
-			flows[k.mint] = f
-		}
-		if d < 0 && -d > f.sent {
-			f.sent = -d
-			f.sender = k.owner
-		} else if d > 0 {
-			f.receivers[k.owner] += d
-		}
-	}
-	for mint, f := range flows {
-		if f.sender == "" {
-			continue
-		}
-		for recv, amt := range f.receivers {
-			out = append(out, Transfer{
-				TxID:      sig,
-				Chain:     "solana",
-				From:      f.sender,
-				To:        recv,
-				Amount:    amt,
-				Asset:     shortMint(mint),
-				Timestamp: tx.BlockTime,
-			})
-		}
-	}
-	return out
-}
-
-func shortMint(mint string) string {
-	switch mint {
-	case "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v":
-		return "USDC"
-	case "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB":
-		return "USDT"
-	}
-	if len(mint) > 8 {
-		return mint[:4] + ".." + mint[len(mint)-4:]
-	}
-	return mint
+	return &tx, nil
 }

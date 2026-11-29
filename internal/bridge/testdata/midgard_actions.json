@@ -1,0 +1,76 @@
+{
+ "actions": [
+  {
+   "date": "1795712180353187917",
+   "height": "28840302",
+   "in": [
+    {
+     "address": "TYrq163JUbzpfgDFWemSx1mzYPcGqLVLvi",
+     "coins": [
+      {
+       "amount": "500000000",
+       "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T"
+      }
+     ],
+     "txID": "116FAEC560A982D76D75AD9AD6772A294FEB86867631C9896CB463A47F94A8B3"
+    }
+   ],
+   "metadata": {
+    "swap": {
+     "affiliateAddress": "-_/t1",
+     "affiliateFee": "0",
+     "inPriceUSD": "0.9993908843006345",
+     "isStreamingSwap": true,
+     "liquidityFee": "1801747",
+     "memo": "=:tr:TYrq163JUbzpfgDFWemSx1mzYPcGqLVLvi/TYrq163JUbzpfgDFWemSx1mzYPcGqLVLvi:1479426300/3/0:-_/t1:0/70",
+     "networkFees": [
+      {
+       "amount": "136755600",
+       "asset": "TRON.TRX"
+      }
+     ],
+     "outPriceUSD": "0.2956853573600071",
+     "swapSlip": "20",
+     "swapTarget": "1479426300",
+     "txType": "swap"
+    }
+   },
+   "out": [
+    {
+     "address": "thor1dl7un46w7l7f3ewrnrm6nq58nerjtp0dradjtd",
+     "affiliate": true,
+     "coins": [
+      {
+       "amount": "6268500",
+       "asset": "THOR.RUNE"
+      }
+     ],
+     "height": "28840302",
+     "txID": ""
+    },
+    {
+     "address": "TYrq163JUbzpfgDFWemSx1mzYPcGqLVLvi",
+     "coins": [
+      {
+       "amount": "1499276900",
+       "asset": "TRON.TRX"
+      }
+     ],
+     "height": "28840307",
+     "txID": "D329937896B0D84BEF55494EEDB73FC3A5ECF54079CAC423053B1776F11CD3FD"
+    }
+   ],
+   "pools": [
+    "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+    "TRON.TRX"
+   ],
+   "status": "success",
+   "type": "swap"
+  }
+ ],
+ "count": "1",
+ "meta": {
+  "nextPageToken": "288403029000000051",
+  "prevPageToken": "288403029000000051"
+ }
+}

@@ -1,0 +1,243 @@
+{
+ "items": [
+  {
+   "type": "delegatecall",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0x7e3d0d27c6e2728525EaF4D887DEAdD31171330F"
+   },
+   "created_contract": null,
+   "value": "300000000000000000",
+   "success": true,
+   "error": null,
+   "index": 1
+  },
+  {
+   "type": "staticcall",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+   },
+   "created_contract": null,
+   "value": "0",
+   "success": true,
+   "error": null,
+   "index": 2
+  },
+  {
+   "type": "call",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+   },
+   "created_contract": null,
+   "value": "297029702970297029",
+   "success": true,
+   "error": null,
+   "index": 3
+  },
+  {
+   "type": "delegatecall",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0x364cF5762FBf092313da44c0133d0adBfe4108b8"
+   },
+   "created_contract": null,
+   "value": "300000000000000000",
+   "success": true,
+   "error": null,
+   "index": 4
+  },
+  {
+   "type": "call",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+   },
+   "created_contract": null,
+   "value": "0",
+   "success": true,
+   "error": null,
+   "index": 5
+  },
+  {
+   "type": "staticcall",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0xc2E886422182D778FB05495EA22399e3Aa2E2Ec3"
+   },
+   "created_contract": null,
+   "value": "0",
+   "success": true,
+   "error": null,
+   "index": 6
+  },
+  {
+   "type": "staticcall",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0xE898877656f0579FfC4CAFd335134a38e8e270E4"
+   },
+   "created_contract": null,
+   "value": "0",
+   "success": true,
+   "error": null,
+   "index": 7
+  },
+  {
+   "type": "staticcall",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+   },
+   "created_contract": null,
+   "value": "0",
+   "success": true,
+   "error": null,
+   "index": 8
+  },
+  {
+   "type": "call",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0xE898877656f0579FfC4CAFd335134a38e8e270E4"
+   },
+   "created_contract": null,
+   "value": "0",
+   "success": true,
+   "error": null,
+   "index": 9
+  },
+  {
+   "type": "call",
+   "from": {
+    "hash": "0xE898877656f0579FfC4CAFd335134a38e8e270E4"
+   },
+   "to": {
+    "hash": "0xc2E886422182D778FB05495EA22399e3Aa2E2Ec3"
+   },
+   "created_contract": null,
+   "value": "0",
+   "success": true,
+   "error": null,
+   "index": 10
+  },
+  {
+   "type": "staticcall",
+   "from": {
+    "hash": "0xE898877656f0579FfC4CAFd335134a38e8e270E4"
+   },
+   "to": {
+    "hash": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+   },
+   "created_contract": null,
+   "value": "0",
+   "success": true,
+   "error": null,
+   "index": 11
+  },
+  {
+   "type": "staticcall",
+   "from": {
+    "hash": "0xE898877656f0579FfC4CAFd335134a38e8e270E4"
+   },
+   "to": {
+    "hash": "0xc2E886422182D778FB05495EA22399e3Aa2E2Ec3"
+   },
+   "created_contract": null,
+   "value": "0",
+   "success": true,
+   "error": null,
+   "index": 12
+  },
+  {
+   "type": "staticcall",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0xc2E886422182D778FB05495EA22399e3Aa2E2Ec3"
+   },
+   "created_contract": null,
+   "value": "0",
+   "success": true,
+   "error": null,
+   "index": 13
+  },
+  {
+   "type": "staticcall",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+   },
+   "created_contract": null,
+   "value": "0",
+   "success": true,
+   "error": null,
+   "index": 14
+  },
+  {
+   "type": "staticcall",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+   },
+   "created_contract": null,
+   "value": "0",
+   "success": true,
+   "error": null,
+   "index": 15
+  },
+  {
+   "type": "call",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0xB0999731f7c2581844658A9d2ced1be0077b7397"
+   },
+   "created_contract": null,
+   "value": "2970297029702970",
+   "success": true,
+   "error": null,
+   "index": 16
+  },
+  {
+   "type": "call",
+   "from": {
+    "hash": "0x00000000e91fc5BAd977C0cc4Ad60557c06886a2"
+   },
+   "to": {
+    "hash": "0xA917cda5AC72a44C19187925EB849F4123B0D855"
+   },
+   "created_contract": null,
+   "value": "1",
+   "success": true,
+   "error": null,
+   "index": 17
+  }
+ ],
+ "next_page_params": null
+}

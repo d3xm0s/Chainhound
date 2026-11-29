@@ -1,0 +1,294 @@
+{
+ "addresses": {
+  "0x098B716B8Aaf21512996dC57EB0615e2383E2f96": {
+   "tags": [
+    {
+     "slug": "ronin-bridge-exploiter",
+     "name": "Ronin Bridge Exploiter",
+     "tagType": "name",
+     "ordinal": 10,
+     "meta": "{}"
+    },
+    {
+     "slug": "sanctioned",
+     "name": "SANCTIONED",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{\"info\":[\"MOF SANCTIONED\",\"OFAC Sanctioned\"]}"
+    },
+    {
+     "slug": "blocked",
+     "name": "BLOCKED",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{\"info\":[\"Blocked By USDC\",\"Blocked By USDT\"],\"tooltipDescription\":\"Address blocked by a custodial stablecoin provider\"}"
+    },
+    {
+     "slug": "exploit",
+     "name": "Exploit",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "note0",
+     "name": "note_0",
+     "tagType": "note",
+     "ordinal": 0,
+     "meta": "{\"alertStatus\":\"info\",\"data\":\"This address is reported to be involved in a hack targeting the Ronin bridge.\"}"
+    }
+   ]
+  },
+  "0x0D0707963952f2fBA59dD06f2b425ace40b492Fe": {
+   "tags": [
+    {
+     "slug": "gateio-hot-wallet",
+     "name": "Gate.io: Hot Wallet",
+     "tagType": "name",
+     "ordinal": 10,
+     "meta": "{\"main_entity\":\"Gate.io\",\"tooltipDescription\":\"Provided by OLI\",\"tooltipUrl\":\"https://www.gate.io/\"}"
+    },
+    {
+     "slug": "gate-deposit",
+     "name": "Gate Deposit",
+     "tagType": "name",
+     "ordinal": 10,
+     "meta": "{\"cexDeposit\":true,\"tooltipDescription\":\"This address is reported to be a deposit address for Gate.io.\",\"tooltipUrl\":\"https://www.gate.io/\"}"
+    },
+    {
+     "slug": "deposit-address",
+     "name": "DEPOSIT ADDRESS",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "derivatives",
+     "name": "Derivatives",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "hot-wallet",
+     "name": "HOT WALLET",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "exchange",
+     "name": "Exchange",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "deribit",
+     "name": "Deribit",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "gateio",
+     "name": "Gate.io",
+     "tagType": "protocol",
+     "ordinal": 0,
+     "meta": "{}"
+    }
+   ]
+  },
+  "0x28C6c06298d514Db089934071355E5743bf21d60": {
+   "tags": [
+    {
+     "slug": "binance-hot-wallet",
+     "name": "Binance: Hot Wallet",
+     "tagType": "name",
+     "ordinal": 10,
+     "meta": "{\"main_entity\":\"Binance\",\"tooltipUrl\":\"https://www.binance.com/en\"}"
+    },
+    {
+     "slug": "hot-wallet",
+     "name": "HOT WALLET",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "exchange",
+     "name": "Exchange",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "binance-14",
+     "name": "Binance 14",
+     "tagType": "name",
+     "ordinal": 0,
+     "meta": "{\"tooltipDescription\":\"Provided by OLI\",\"tooltipUrl\":\"https://www.binance.com/\"}"
+    },
+    {
+     "slug": "binance",
+     "name": "Binance",
+     "tagType": "protocol",
+     "ordinal": 0,
+     "meta": "{}"
+    }
+   ]
+  },
+  "0x3Cffd56B47B7b41c56258D9C7731ABaDc360E073": {
+   "tags": [
+    {
+     "slug": "ofac-blocked-0x3cf073",
+     "name": "OFAC Blocked: 0x3Cf...073",
+     "tagType": "name",
+     "ordinal": 10,
+     "meta": "{}"
+    },
+    {
+     "slug": "ofac-sanctions-lists",
+     "name": "OFAC Sanctions Lists",
+     "tagType": "name",
+     "ordinal": 10,
+     "meta": "{\"main_entity\":\"APPLEWORM|APT-C-26|GROUP 77|GUARDIANS OF PEACE|HIDDEN COBRA|LAZARUS GROUP|OFFICE 91|RED DOT|TEMP.HERMIT|THE NEW ROMANTIC CYBER ARMY TEAM|WHOIS HACKING TEAM|ZINC\"}"
+    },
+    {
+     "slug": "sanctioned",
+     "name": "SANCTIONED",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{\"info\":[\"MOF SANCTIONED\",\"OFAC Sanctioned\"]}"
+    },
+    {
+     "slug": "attacker",
+     "name": "ATTACKER",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{\"info\":[\"EXPLOIT\"]}"
+    },
+    {
+     "slug": "note0",
+     "name": "note_0",
+     "tagType": "note",
+     "ordinal": 0,
+     "meta": "{\"alertStatus\":\"info\",\"data\":\"This address was tagged based on AdmiralDAO's repository..\"}"
+    },
+    {
+     "slug": "ofac-blocked",
+     "name": "OFAC Blocked",
+     "tagType": "protocol",
+     "ordinal": 0,
+     "meta": "{\"info\":[\"Blocked By USDT\",\"Blocked By USDC\"],\"tooltipDescription\":\"Address blocked by a custodial stablecoin provider\"}"
+    }
+   ]
+  },
+  "0x47CE0C6eD5B0Ce3d3A51fdb1C52DC66a7c3c2936": {
+   "tags": [
+    {
+     "slug": "tornadocash-1-eth",
+     "name": "Tornado.Cash: 1 ETH",
+     "tagType": "name",
+     "ordinal": 10,
+     "meta": "{\"main_entity\":\"Tornado Cash\",\"tooltipDescription\":\"Provided by OLI\",\"tooltipUrl\":\"https://tornadocash.eth.limo/\"}"
+    },
+    {
+     "slug": "1-eth",
+     "name": "1 ETH",
+     "tagType": "name",
+     "ordinal": 10,
+     "meta": "{\"projectName\":\"Tornado Cash\",\"tooltipDescription\":\"Tornado Cash's official contract for 1 ETH deposit and withdraw\",\"tooltipUrl\":\"https://ipfs.io/ipns/tornadocash.eth/\"}"
+    },
+    {
+     "slug": "ofac-sanctions-lists",
+     "name": "OFAC Sanctions Lists",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "sanctioned",
+     "name": "SANCTIONED",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{\"info\":[\"OFAC SANCTIONED\"]}"
+    },
+    {
+     "slug": "blocked",
+     "name": "BLOCKED",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{\"info\":[\"BLOCKED BY USDC\",\"BLOCKED BY USDT\"],\"tooltipDescription\":\"Address blocked by a custodial stablecoin provider\"}"
+    },
+    {
+     "slug": "mixer",
+     "name": "Mixer",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "fixed-pool-1-eth",
+     "name": "Fixed pool 1 eth",
+     "tagType": "name",
+     "ordinal": 0,
+     "meta": "{\"tooltipDescription\":\"Provided by OLI\"}"
+    },
+    {
+     "slug": "tornadocash",
+     "name": "Tornado.Cash",
+     "tagType": "protocol",
+     "ordinal": 0,
+     "meta": "{}"
+    }
+   ]
+  },
+  "0x6C8c6b02E7b2BE14d4fA6022Dfd6d75921D90E4E": {
+   "tags": [
+    {
+     "slug": "cbat-token-1",
+     "name": "cBAT Token",
+     "tagType": "name",
+     "ordinal": 10,
+     "meta": "{\"projectName\":\"Compound\",\"tokenAttributes\":\"{\\\"logo_url\\\":\\\"https://cdn.kleros.link/ipfs/QmboNvc8FUEJW1vKSvFdNWdq7WdTYHGPSfNQbdyMw93tLm/Bcdx1dmBiH1xzCfqav9Tg2iNAFyNKu24mNVRTq94UVuFGfA3X7vPHiMFsahdb3tUMQsgEz6Hs4z8PN8tZSx8KyFiw4\\\",\\\"token_symbol\\\":\\\"cBAT\\\",\\\"token_name\\\":\\\"Compound Basic Attention Token\\\",\\\"decimals\\\":8}\",\"tooltipDescription\":\"Contract of Compound's cBAT Token\",\"tooltipUrl\":\"https://compound.finance/\"}"
+    },
+    {
+     "slug": "token-contract",
+     "name": "Token Contract",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "defi",
+     "name": "DeFi",
+     "tagType": "generic",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "cerc20",
+     "name": "CErc20",
+     "tagType": "name",
+     "ordinal": 0,
+     "meta": "{\"tooltipDescription\":\"Provided by OLI\"}"
+    },
+    {
+     "slug": "compound",
+     "name": "Compound",
+     "tagType": "protocol",
+     "ordinal": 0,
+     "meta": "{}"
+    },
+    {
+     "slug": "credible-token",
+     "name": "Credible token",
+     "tagType": "token_reputation",
+     "ordinal": 0,
+     "meta": "{\"data\":\"ok\"}"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+    "accounts": [
+        {
+            "address": "0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8",
+            "balance": 1593484620284645,
+            "last_activity": 1795698138,
+            "status": "active",
+            "interfaces": [
+                "wallet_v3r2"
+            ],
+            "name": "TON Foundation (OLD)",
+            "is_scam": false,
+            "memo_required": false,
+            "get_methods": [
+                "get_public_key",
+                "seqno"
+            ],
+            "is_wallet": true
+        }
+    ]
+}

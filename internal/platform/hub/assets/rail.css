@@ -1,0 +1,117 @@
+/* Chainhound - hub navigation rail, shared by the graph page and the hub */
+.ch-rail {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: 56px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: #0a0a0b;
+  border-right: 1px solid #26262b;
+  font-family: "JetBrains Mono", "Fira Code", ui-monospace, Consolas, monospace;
+  user-select: none;
+}
+.ch-rail-mark {
+  height: 55px;
+  display: grid;
+  place-items: center;
+  border-bottom: 2px solid #c8141e;
+  flex-shrink: 0;
+}
+.ch-rail-mark svg { width: 26px; height: 26px; display: block; }
+.ch-rail-nav { display: flex; flex-direction: column; padding: 8px 0; gap: 2px; flex: 1; overflow: visible; }
+.ch-rail a.ch-rail-item {
+  position: relative;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  color: #7a7a80;
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  transition: color .12s, background .12s, border-color .12s;
+  outline: none;
+}
+.ch-rail a.ch-rail-item svg { width: 20px; height: 20px; display: block; pointer-events: none; }
+.ch-rail a.ch-rail-item:hover { color: #e4e4e7; background: rgba(255, 46, 46, .07); }
+.ch-rail a.ch-rail-item:focus-visible { color: #fff; background: rgba(255, 46, 46, .14); }
+.ch-rail a.ch-rail-item.on { color: #ff2e2e; border-left-color: #ff2e2e; background: rgba(255, 46, 46, .09); }
+.ch-rail-tip {
+  position: absolute;
+  left: 62px; top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  background: #101012;
+  color: #e4e4e7;
+  border: 1px solid #26262b;
+  border-left: 2px solid #ff2e2e;
+  padding: 6px 12px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s, transform .12s;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .7);
+  z-index: 60;
+}
+.ch-rail a.ch-rail-item:hover .ch-rail-tip,
+.ch-rail a.ch-rail-item:focus-visible .ch-rail-tip,
+.ch-rail-exit:is(:hover,:focus-visible) .ch-rail-tip { opacity: 1; transform: translateY(-50%); }
+.ch-rail-badge {
+  position: absolute;
+  top: 7px; right: 8px;
+  min-width: 16px; height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #ff2e2e;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 0 10px rgba(255, 46, 46, .6);
+}
+.ch-rail-badge[hidden] { display: none; }
+.ch-rail-foot { position: relative; padding: 10px 0 12px; text-align: center; font-size: 9px; color: #55555d; letter-spacing: 1px; flex-shrink: 0; }
+
+/* selected-node actions on the graph page */
+.ch-dock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 12px;
+  font: 11px "JetBrains Mono", "Fira Code", Consolas, monospace;
+}
+.ch-dock[hidden], #sidebar.inspecting-edge .ch-dock, #sidebar .ch-dock-addr { display: none; }
+.ch-dock a {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 4px 9px;
+  background: #101318; color: #c5cdd8; border: 1px solid #30353e;
+  border-radius: 3px; text-decoration: none;
+}
+.ch-dock a:hover, .ch-dock a:focus-visible { color: #fff; border-color: #8492a5; }
+@media (max-width: 900px) { .ch-dock a { min-height: 40px; } }
+
+body.ch-has-rail { padding-left: 56px; }
+
+/* way out, shown when the dashboard is password protected */
+.ch-rail-exit {
+  position: relative;
+  width: 100%; height: 44px; padding: 0;
+  display: grid; place-items: center;
+  background: transparent; border: 0;
+  color: #7a7a80; cursor: pointer;
+  flex-shrink: 0;
+}
+.ch-rail-exit svg { width: 18px; height: 18px; display: block; pointer-events: none; }
+.ch-rail-exit:hover, .ch-rail-exit:focus-visible { color: #ff2e2e; background: rgba(255, 46, 46, .07); box-shadow: none; }
+.ch-rail-exit:focus-visible { outline: 2px solid #ff2e2e; outline-offset: -3px; }
+.ch-rail-error {
+  position: absolute; left: 100%; bottom: 100%;
+  width: max-content; max-width: min(240px, 65vw); padding: 8px 12px;
+  background: #181315; color: #ffb9b9; border: 1px solid #a8363e;
+  font-size: 12px; letter-spacing: 0; text-align: left;
+}
+@media (max-height: 440px) {
+  .ch-rail-nav { min-height: 0; overflow-y: auto; }
+  .ch-rail-nav a.ch-rail-item { flex-shrink: 0; }
+}

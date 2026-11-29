@@ -1,0 +1,29 @@
+{
+ "messages": [
+  {
+   "attestation": "0xtrimmed",
+   "message": "0xtrimmed",
+   "eventNonce": "515570",
+   "cctpVersion": 1,
+   "status": "complete",
+   "decodedMessage": {
+    "sourceDomain": "0",
+    "destinationDomain": "5",
+    "nonce": "515570",
+    "sender": "0xbd3fa81b58ba92a82136038b25adec7066af3155",
+    "recipient": "CCTPiPYPc6AsJuwueEnWgSgucamXDZwBd53dQ11YiKX3",
+    "destinationCaller": "11111111111111111111111111111111",
+    "messageBody": "0xtrimmed",
+    "decodedMessageBody": {
+     "burnToken": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+     "mintRecipient": "3674akrPapKFuX6yNYmypZYEQi9Xe5rwYAw8miZisSHE",
+     "amount": "1000000000",
+     "messageSender": "0x6464222e4568f29c876da35a3a431ac44603e677"
+    }
+   },
+   "delayReason": null,
+   "destinationMintTxHash": "4kCepNNyTXJgqzYztwKZZKohrUw8PnkvxmYER5XrxwFLonEvYQ1ATg9RJP8JMXVhNZcCUzjg6QPeaTP97wGetYC4"
+  }
+ ],
+ "sourceTxHash": "0xa79ec16a2eb55a83aca1d76d7c581f30ed614cdb3bfc02d0da0dcd52c7fdc548"
+}

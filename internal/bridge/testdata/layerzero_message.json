@@ -1,0 +1,73 @@
+{
+ "data": [
+  {
+   "pathway": {
+    "srcEid": 30109,
+    "dstEid": 30390,
+    "sender": {
+     "address": "0x6ba10300f0dc58b7a1e4c0e41f5dabb7d7829e13",
+     "id": "usdt0",
+     "name": "USDT0",
+     "chain": "polygon"
+    },
+    "receiver": {
+     "address": "0x9151434b16b9763660705744891fa906f660ecc5",
+     "id": "usdt0",
+     "name": "USDT0",
+     "chain": "monad"
+    },
+    "id": "30109-30390-0x6ba10300f0dc58b7a1e4c0e41f5dabb7d7829e13-0x9151434b16b9763660705744891fa906f660ecc5",
+    "nonce": 1814
+   },
+   "source": {
+    "status": "SUCCEEDED",
+    "tx": {
+     "txHash": "0xb531419a15d7f10058d4654f1e33c8bdf6f656f13ff885176afd6c55e670c4e4",
+     "blockHash": "0xa1b7f68b4258a20dd848dd71d6fa7abf05ee2debf02d129873d7ad0a980e8862",
+     "blockNumber": "98003951",
+     "blockTimestamp": 1795711401,
+     "from": "0x161537090510614db39d451c84916e7a111464bc",
+     "payload": "0x000000000000000000000000161537090510614db39d451c84916e7a111464bc0000000679a06ac0",
+     "readinessTimestamp": 1795711449,
+     "options": {
+      "lzReceive": {
+       "gas": "240000",
+       "value": "0"
+      },
+      "ordered": false
+     }
+    }
+   },
+   "destination": {
+    "nativeDrop": {
+     "status": "N/A"
+    },
+    "lzCompose": {
+     "status": "N/A"
+    },
+    "tx": {
+     "txHash": "0xe9dd6919125f680f07a825ea085449fb2539f432019513ccb7fe2175f774c0d5",
+     "blockHash": "0xa7077ad733224cb2e5a6a9ede7755f08253d75ef32beefb9a94a485a87bd4b37",
+     "blockNumber": 125626337,
+     "blockTimestamp": 1795711469
+    },
+    "status": "SUCCEEDED"
+   },
+   "guid": "0x318bd7d49a5309d910b2ded3bc7573906e62d6571954af58078b6ae27e51b0a6",
+   "status": {
+    "name": "DELIVERED",
+    "message": "Executor transaction confirmed"
+   },
+   "transfers": [
+    {
+     "token": "0x6ba10300f0dc58b7a1e4c0e41f5dabb7d7829e13",
+     "symbol": "USDT0",
+     "amount": "27810.36",
+     "usdValue": 27779.14357532501
+    }
+   ],
+   "created": "2026-11-26T16:43:41.000Z",
+   "updated": "2026-11-26T16:44:45.000Z"
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "messages": [
+  {
+   "attestation": "0xtrimmed",
+   "message": "0xtrimmed",
+   "eventNonce": "0x1ce8ea6f6fa6beccfb0ceccc30640ca4b9dfdc2d8e7a20423b050b33c7b4df69",
+   "cctpVersion": 2,
+   "status": "complete",
+   "decodedMessage": {
+    "sourceDomain": "5",
+    "destinationDomain": "0",
+    "nonce": "0x1ce8ea6f6fa6beccfb0ceccc30640ca4b9dfdc2d8e7a20423b050b33c7b4df69",
+    "sender": "CCTPV2vPZJS2u2BBsUoscuikbYjnpFmbFsvVuJdgUMQe",
+    "recipient": "0x28b5a0e9c621a5badaa536219b3a228c8168cf5d",
+    "destinationCaller": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "minFinalityThreshold": "1000",
+    "finalityThresholdExecuted": "1000",
+    "messageBody": "0xtrimmed",
+    "decodedMessageBody": {
+     "burnToken": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "mintRecipient": "0xab830fcccb4f20bad23b7669d58cb35a96d57d5a",
+     "amount": "287555134",
+     "messageSender": "oMcssxWxgooErb8bsRA4QN34VHhvfeEbdDjrwF6WH45",
+     "maxFee": "287556",
+     "feeExecuted": "28755",
+     "expirationBlock": "26507865",
+     "hookData": null
+    },
+    "decodedCctpXMessageBody": null
+   },
+   "delayReason": null,
+   "destinationMintTxHash": "0x6fb0ce440132557d30264e1643fac7238bd5823e6aa00f92be712204f4cba960"
+  }
+ ],
+ "sourceTxHash": "2RA5H6eJZJf1MKJfVXBDp22TZCKfCV6Sz54nCPXEiZ1yU2xRyfae6sCaAkxeMSV5hqanWm1wbmjTvSG6c3Qxnsmj"
+}

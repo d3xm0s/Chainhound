@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .RU}}История адреса{{else}}Address history{{end}} | Chainhound</title>
+<link rel="icon" href="/hub/assets/icon.svg"><link rel="stylesheet" href="/hub/assets/app.css">
+<style>
+main.snapshot{width:min(1360px,100%);margin:auto;padding:28px clamp(16px,3vw,48px)}
+.top nav{margin-left:auto;display:flex;gap:12px}
+.snapshot h1{margin:8px 0;font-size:clamp(22px,3vw,32px)}
+.meta,.stamp,code{font:13px/1.6 var(--mono);overflow-wrap:anywhere}
+.dim,.stamp{color:var(--dim)}.network{color:var(--green)}
+nav.tools,.pager{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:20px 0}
+.tools a,.pager a{display:inline-block;padding:6px 10px;border:1px solid var(--border);color:var(--text)}
+.tools a[aria-current="true"]{border-color:var(--red);color:white}
+.tools .split{margin-left:auto}.ledger{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:12px 10px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+th{font-size:12px;color:var(--dim)}td code{font-size:11px;color:var(--dim);display:block}.ledger a{overflow-wrap:anywhere}
+.ledger th:first-child{width:15%}.ledger th:nth-child(2){width:22%}.ledger th:nth-child(3){width:28%}
+.empty{padding:26px 12px;border:1px solid var(--border)}.pager span{color:var(--dim)}
+@media(max-width:760px){.ledger,.ledger tbody,.ledger tr,.ledger td{display:block;width:100%}.ledger thead{display:none}
+.ledger tr{padding:12px 0;border-bottom:1px solid var(--border)}.ledger td{border:0;padding:2px 0}.tools .split{margin-left:0}.stamp{font-size:12px}}
+</style>
+</head>
+<body><header class="top"><a class="logo" href="/hub">CHAINHOUND</a><nav aria-label="Language"><a href="{{.RUURL}}" lang="ru">RU</a><a href="{{.ENURL}}" lang="en">EN</a></nav></header>
+<main class="snapshot">
+<div class="meta"><span class="network">{{.Network}}</span> · {{if .RU}}Снимок до блока{{else}}Snapshot through block{{end}} {{.Head}}</div>
+<h1>{{if .RU}}История адреса{{else}}Address history{{end}}</h1><p><code>{{.Address}}</code></p>
+<nav class="tools">
+<a aria-current="{{.NativeFeed}}" href="{{.NativeURL}}">{{.Native}}</a>
+<a aria-current="{{not .NativeFeed}}" href="{{.TokenURL}}">ERC-20</a>
+<a class="split" aria-current="{{not .Ascending}}" href="{{.RecentURL}}">{{if .RU}}Сначала новые{{else}}Newest first{{end}}</a>
+<a aria-current="{{.Ascending}}" href="{{.FirstURL}}">{{if .RU}}Сначала старые{{else}}Oldest first{{end}}</a>
+</nav>
+<p><strong>{{if .RU}}Переводов{{else}}Transfers{{end}} · {{.Total}}</strong></p>
+{{if not .NativeFeed}}<p class="dim">{{if .RU}}В событиях ERC-20 адреса и сумму указывает контракт токена.{{else}}The token contract supplies the addresses and amount in each ERC-20 event.{{end}}</p>{{end}}
+{{if .Rows}}
+<table class="ledger"><thead><tr><th>UTC</th><th>{{if .RU}}Сумма и актив{{else}}Amount and asset{{end}}</th><th>{{if .RU}}Контрагент{{else}}Counterparty{{end}}</th><th>{{if .RU}}Транзакция и событие{{else}}Transaction and event{{end}}</th></tr></thead>
+<tbody>{{range .Rows}}<tr><td class="stamp">{{.Time}}</td><td><strong>{{.Amount}} {{.Asset}}</strong>{{if .AssetID}}<code>{{.AssetID}}</code>{{end}}</td><td>{{.Direction}}<code>{{.Party}}</code></td><td><a href="{{.Explorer}}" target="_blank" rel="noopener noreferrer">{{.Hash}}</a><code>{{.Event}}</code></td></tr>{{end}}</tbody></table>
+<nav class="pager">{{if .Prev}}<a rel="prev" href="{{.Prev}}">{{if .RU}}Назад{{else}}Previous{{end}}</a>{{end}}<span>{{if .RU}}Страница{{else}}Page{{end}} {{.Page}} / {{.Last}}</span>{{if .Next}}<a rel="next" href="{{.Next}}">{{if .RU}}Далее{{else}}Next{{end}}</a>{{end}}</nav>
+{{else}}<p class="empty">{{if .NativeFeed}}{{if .RU}}До выбранного блока успешных прямых переводов с положительной суммой не найдено.{{else}}No successful direct transfers with a positive value were found through this block.{{end}}{{else}}{{if .RU}}До выбранного блока переводов ERC-20 с положительной суммой не найдено.{{else}}No positive ERC-20 transfers were found through this block.{{end}}{{end}}</p>{{end}}
+</main></body></html>

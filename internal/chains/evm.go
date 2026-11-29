@@ -1,234 +1,241 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package chains
 
 import (
+	"context"
 	"fmt"
-	"strconv"
-	"strings"
-	"sync"
+	"sort"
 	"time"
+
+	"github.com/d3xm0s/chainhound/internal/safe"
 )
 
-// EVM - multi-network adapter over public Blockscout instances
-// one address is checked across all major EVM networks at once
+// EVM reads each configured network through its selected public providers.
 type EVM struct {
 	Networks []evmNetwork
 }
 
 type evmNetwork struct {
-	Name   string
-	Host   string
-	Native string
+	Name              string
+	Host              string
+	Native            string
+	ChainID           uint64
+	RPC               string
+	ArchiveRPC        string
+	HistoryRPC        string
+	Portal            bool
+	LedgerIndex       bool
+	RoutescanFallback bool
+	RPCTokenContracts []string
 }
 
+// NewEVM configures indexed history and bounded RPC fallbacks.
 func NewEVM() *EVM {
 	return &EVM{Networks: []evmNetwork{
-		{Name: "ethereum", Host: "https://eth.blockscout.com", Native: "ETH"},
-		{Name: "bsc", Host: "https://bsc.blockscout.com", Native: "BNB"},
-		{Name: "polygon", Host: "https://polygon.blockscout.com", Native: "POL"},
-		{Name: "arbitrum", Host: "https://arbitrum.blockscout.com", Native: "ETH"},
-		{Name: "optimism", Host: "https://optimism.blockscout.com", Native: "ETH"},
-		{Name: "base", Host: "https://base.blockscout.com", Native: "ETH"},
+		{Name: "ethereum", Host: "https://eth.blockscout.com", Native: "ETH", ChainID: 1, RoutescanFallback: true},
+		{Name: "bsc", Native: "BNB", ChainID: 56, RPC: "https://bsc.publicnode.com", HistoryRPC: "https://bsc-dataseed.bnbchain.org", ArchiveRPC: "https://bsc-mainnet.public.blastapi.io", Portal: true, LedgerIndex: true,
+			RPCTokenContracts: []string{"0x55d398326f99059ff775485246999027b3197955"}},
+		{Name: "polygon", Native: "POL", ChainID: 137, RPC: "https://polygon.publicnode.com", HistoryRPC: "https://polygon.drpc.org", ArchiveRPC: "https://polygon.drpc.org", Portal: true, LedgerIndex: true,
+			RPCTokenContracts: []string{"0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"}},
+		{Name: "arbitrum", Native: "ETH", ChainID: 42161, RPC: "https://arb1.arbitrum.io/rpc", ArchiveRPC: "https://arb-pokt.nodies.app", Portal: true, LedgerIndex: true,
+			RPCTokenContracts: []string{"0xaf88d065e77c8cc2239327c5edb3a432268e5831"}},
+		{Name: "optimism", Host: "https://optimism.blockscout.com", Native: "ETH", ChainID: 10},
+		{Name: "base", Native: "ETH", ChainID: 8453, RPC: "https://base.publicnode.com", HistoryRPC: "https://mainnet.base.org", Portal: true, LedgerIndex: true,
+			RPCTokenContracts: []string{"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"}},
 	}}
 }
 
-type bsAddress struct {
-	CoinBalance string `json:"coin_balance"`
-}
-
-type bsCounters struct {
-	TransactionsCount   string `json:"transactions_count"`
-	TokenTransfersCount string `json:"token_transfers_count"`
-}
-
-type bsTxList struct {
-	Items []struct {
+type bsTx struct {
+	Hash   string `json:"hash"`
+	Status string `json:"status"`
+	From   struct {
 		Hash string `json:"hash"`
-		From struct {
-			Hash string `json:"hash"`
-		} `json:"from"`
-		To struct {
-			Hash string `json:"hash"`
-		} `json:"to"`
-		Value     string `json:"value"`
-		Timestamp string `json:"timestamp"`
-	} `json:"items"`
+	} `json:"from"`
+	To struct {
+		Hash string `json:"hash"`
+	} `json:"to"`
+	CreatedContract struct {
+		Hash string `json:"hash"`
+	} `json:"created_contract"`
+	Value     string `json:"value"`
+	Timestamp string `json:"timestamp"`
 }
 
-type bsTokenTransfers struct {
-	Items []struct {
-		From struct {
-			Hash string `json:"hash"`
-		} `json:"from"`
-		To struct {
-			Hash string `json:"hash"`
-		} `json:"to"`
-		Total struct {
-			Value    string `json:"value"`
-			Decimals string `json:"decimals"`
-		} `json:"total"`
-		Token struct {
-			Symbol   string `json:"symbol"`
-			Decimals string `json:"decimals"`
-		} `json:"token"`
-		TxHash    string `json:"tx_hash"`
-		Timestamp string `json:"timestamp"`
-	} `json:"items"`
+type bsTransfer struct {
+	From struct {
+		Hash string `json:"hash"`
+	} `json:"from"`
+	To struct {
+		Hash string `json:"hash"`
+	} `json:"to"`
+	Total struct {
+		Value    string `json:"value"`
+		Decimals string `json:"decimals"`
+	} `json:"total"`
+	Token struct {
+		Symbol      string `json:"symbol"`
+		Decimals    string `json:"decimals"`
+		AddressHash string `json:"address_hash"`
+		Address     string `json:"address"`
+		Type        string `json:"type"`
+	} `json:"token"`
+	TxHash          string `json:"tx_hash"`
+	TransactionHash string `json:"transaction_hash"`
+	LogIndex        *int   `json:"log_index"`
+	Timestamp       string `json:"timestamp"`
 }
 
 func (e *EVM) Chain() string { return "evm" }
 
 func (e *EVM) Info(addr string) (*AddressInfo, error) {
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	result := &AddressInfo{Address: addr, Chain: "evm", Asset: "MULTI"}
-	active := 0
-	for _, net := range e.Networks {
-		wg.Add(1)
-		go func(net evmNetwork) {
-			defer wg.Done()
-			var a bsAddress
-			var c bsCounters
-			if err := getJSON(net.Host+"/api/v2/addresses/"+addr, &a); err != nil {
-				return
-			}
-			_ = getJSON(net.Host+"/api/v2/addresses/"+addr+"/counters", &c)
-			bal, _ := strconv.ParseFloat(a.CoinBalance, 64)
-			txc, _ := strconv.Atoi(c.TransactionsCount)
-			mu.Lock()
-			if bal > 0 || txc > 0 {
-				active++
-				result.Balance += bal / 1e18
-				result.TxCount += txc
-			}
-			mu.Unlock()
-		}(net)
-	}
-	wg.Wait()
-	if active == 0 {
-		return result, nil
-	}
-	return result, nil
+	networks, coverage := e.NetworkActivity(addr)
+	return evmAddressInfo(addr, networks, coverage)
 }
 
-// NetworkActivity - per-network balances, used by scan command
-func (e *EVM) NetworkActivity(addr string) []AddressInfo {
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	var out []AddressInfo
-	for _, net := range e.Networks {
-		wg.Add(1)
-		go func(net evmNetwork) {
-			defer wg.Done()
-			var a bsAddress
-			var c bsCounters
-			if err := getJSON(net.Host+"/api/v2/addresses/"+addr, &a); err != nil {
-				return
-			}
-			_ = getJSON(net.Host+"/api/v2/addresses/"+addr+"/counters", &c)
-			bal, _ := strconv.ParseFloat(a.CoinBalance, 64)
-			txc, _ := strconv.Atoi(c.TransactionsCount)
-			if bal == 0 && txc == 0 {
-				return
-			}
-			mu.Lock()
-			out = append(out, AddressInfo{
-				Address: addr,
-				Chain:   net.Name,
-				Balance: bal / 1e18,
-				Asset:   net.Native,
-				TxCount: txc,
-			})
-			mu.Unlock()
-		}(net)
+func evmAddressInfo(addr string, networks []AddressInfo, coverage Coverage) (*AddressInfo, error) {
+	if coverage.Succeeded == 0 {
+		return nil, fmt.Errorf("EVM balance sources unavailable")
 	}
-	wg.Wait()
-	return out
+	info := &AddressInfo{Address: addr, Chain: "evm"}
+	if len(networks) == 1 {
+		*info = networks[0]
+	} else {
+		// An aggregate cannot express a single balance across different assets.
+		info.BalanceUnavailable = len(networks) > 1 || coverage.Incomplete()
+		for _, network := range networks {
+			info.TxCount += network.TxCount
+			info.TxCountUnavailable = info.TxCountUnavailable || network.TxCountUnavailable
+		}
+	}
+	for _, scope := range coverage.Limits {
+		if scope.Source == "counters" {
+			info.TxCountUnavailable = true
+		}
+	}
+	return info, nil
+}
+
+// NetworkActivity returns active per-network balances and upstream coverage.
+func (e *EVM) NetworkActivity(addr string) ([]AddressInfo, Coverage) {
+	networks, coverage, _ := e.NetworkActivityProgress(context.Background(), addr, nil)
+	return networks, coverage
+}
+
+func (e *EVM) NetworkActivityProgress(ctx context.Context, addr string, finish ReadFinished) ([]AddressInfo, Coverage, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, Coverage{}, err
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	addr = CanonicalAddress(addr)
+	type result struct {
+		info     AddressInfo
+		coverage Coverage
+	}
+	results := make([]result, len(e.Networks))
+	done := make(chan finishedRead, len(results))
+	for index, network := range e.Networks {
+		go func(index int, network evmNetwork) {
+			defer func() { done <- finishedRead{"balance", network.Name} }()
+			defer safe.Recover(func(f error) { results[index].coverage.record(addr, network.Name, "", "account", f) })
+			res := &results[index]
+			if network.Portal {
+				res.info, res.coverage = indexedEVMAccount(ctx, network, addr)
+			} else {
+				res.info, res.coverage = blockscoutAccount(ctx, network, addr)
+			}
+		}(index, network)
+	}
+	if err := collectReads(ctx, cancel, done, len(results), finish); err != nil {
+		return nil, Coverage{}, err
+	}
+
+	var out []AddressInfo
+	var coverage Coverage
+	for _, res := range results {
+		coverage.Merge(res.coverage)
+		if res.info.TxCountUnavailable {
+			coverage.Limits = append(coverage.Limits, ReadLimit{Address: addr, Chain: res.info.Chain, Source: "counters", Detail: "Address transaction count is unavailable"})
+		}
+		if res.info.Balance > 0 || res.info.TxCount > 0 || (len(e.Networks) == 1 && res.coverage.Succeeded > 0) {
+			out = append(out, res.info)
+		}
+	}
+	return out, coverage, nil
 }
 
 func (e *EVM) Transfers(addr string, limit int) ([]Transfer, error) {
-	var mu sync.Mutex
-	var wg sync.WaitGroup
+	transfers, coverage := e.readTransfers(addr, limit)
+	if coverage.Succeeded == 0 {
+		return nil, fmt.Errorf("EVM transfer sources unavailable (%d failed)", coverage.Failed)
+	}
+	return transfers, nil
+}
+
+func (e *EVM) readTransfers(addr string, limit int) ([]Transfer, Coverage) {
+	rows, coverage, _ := e.transfersProgress(context.Background(), addr, limit, nil)
+	return rows, coverage
+}
+
+func (e *EVM) transfersProgress(ctx context.Context, addr string, limit int, finish ReadFinished) ([]Transfer, Coverage, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, Coverage{}, err
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	addr = CanonicalAddress(addr)
+	type result struct {
+		transfers []Transfer
+		coverage  Coverage
+	}
+	results := make([]result, len(e.Networks))
+	internals := make([]result, len(e.Networks))
+	count := TransferReadCount(e)
+	done := make(chan finishedRead, count)
+	for index, network := range e.Networks {
+		if network.Name == "ethereum" {
+			go func(index int, network evmNetwork) {
+				defer func() { done <- finishedRead{"internal", network.Name} }()
+				defer safe.Recover(func(f error) { internals[index].coverage.record(addr, network.Name, "", "internal transfers", f) })
+				internals[index].transfers, internals[index].coverage = readEthereumInternalTransfers(ctx, addr, network, limit)
+			}(index, network)
+		}
+
+		go func(index int, network evmNetwork) {
+			defer func() { done <- finishedRead{"transfers", network.Name} }()
+			defer safe.Recover(func(f error) { results[index].coverage.record(addr, network.Name, "", "transfers", f) })
+			res := &results[index]
+			if network.Portal {
+				res.transfers, res.coverage = portalTransfersWithFallback(ctx, addr, network, limit)
+				return
+			}
+			res.transfers, res.coverage = blockscoutHistory(ctx, addr, network, limit)
+		}(index, network)
+	}
+	if err := collectReads(ctx, cancel, done, count, finish); err != nil {
+		return nil, Coverage{}, err
+	}
+
 	var out []Transfer
-	addrLower := strings.ToLower(addr)
-	for _, net := range e.Networks {
-		wg.Add(1)
-		go func(net evmNetwork) {
-			defer wg.Done()
-			var native bsTxList
-			url := fmt.Sprintf("%s/api/v2/addresses/%s/transactions?filter=to%%20%%7C%%20from", net.Host, addr)
-			if err := getJSON(url, &native); err == nil {
-				for _, it := range native.Items {
-					val, _ := strconv.ParseFloat(it.Value, 64)
-					if val == 0 {
-						continue
-					}
-					mu.Lock()
-					out = append(out, Transfer{
-						TxID:      it.Hash,
-						Chain:     net.Name,
-						From:      strings.ToLower(it.From.Hash),
-						To:        strings.ToLower(it.To.Hash),
-						Amount:    val / 1e18,
-						Asset:     net.Native,
-						Timestamp: parseTime(it.Timestamp),
-					})
-					mu.Unlock()
-				}
-			}
-			var tokens bsTokenTransfers
-			turl := fmt.Sprintf("%s/api/v2/addresses/%s/token-transfers", net.Host, addr)
-			if err := getJSON(turl, &tokens); err == nil {
-				for _, it := range tokens.Items {
-					raw, _ := strconv.ParseFloat(it.Total.Value, 64)
-					dec, _ := strconv.ParseFloat(it.Token.Decimals, 64)
-					if dec == 0 {
-						dec = 18
-					}
-					amount := raw
-					for i := 0; i < int(dec); i++ {
-						amount /= 10
-					}
-					sym := it.Token.Symbol
-					if sym == "" {
-						sym = "TOKEN"
-					}
-					mu.Lock()
-					out = append(out, Transfer{
-						TxID:      it.TxHash,
-						Chain:     net.Name,
-						From:      strings.ToLower(it.From.Hash),
-						To:        strings.ToLower(it.To.Hash),
-						Amount:    amount,
-						Asset:     sym,
-						Timestamp: parseTime(it.Timestamp),
-					})
-					mu.Unlock()
-				}
-			}
-		}(net)
-	}
-	wg.Wait()
-	// keep only transfers touching the address, newest first
-	var filtered []Transfer
-	for _, t := range out {
-		if t.From == addrLower || t.To == addrLower {
-			filtered = append(filtered, t)
-		}
-	}
-	for i := 0; i < len(filtered); i++ {
-		for j := i + 1; j < len(filtered); j++ {
-			if filtered[j].Timestamp > filtered[i].Timestamp {
-				filtered[i], filtered[j] = filtered[j], filtered[i]
+	var coverage Coverage
+	for _, res := range append(results, internals...) {
+		coverage.Merge(res.coverage)
+		for _, t := range res.transfers {
+			if t.From == addr || t.To == addr {
+				out = append(out, t)
 			}
 		}
 	}
-	if len(filtered) > limit {
-		filtered = filtered[:limit]
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Timestamp > out[j].Timestamp })
+	if limit > 0 && len(out) >= limit {
+		chain := "evm"
+		if len(e.Networks) == 1 {
+			chain = e.Networks[0].Name
+		}
+		coverage.Samples = append(coverage.Samples, ReadLimit{Address: addr, Chain: chain, Source: "transfer history",
+			Detail: fmt.Sprintf("Requested the latest %d transfers", limit)})
+		out = out[:limit]
 	}
-	return filtered, nil
+	return out, coverage, nil
 }
 
 func parseTime(s string) int64 {

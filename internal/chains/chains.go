@@ -1,31 +1,36 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package chains
 
 import (
 	"regexp"
 	"strings"
+
+	"github.com/d3xm0s/chainhound/internal/evmx"
+	"github.com/d3xm0s/chainhound/internal/tonaddr"
 )
 
 // Transfer - single movement of funds between two addresses
 type Transfer struct {
-	TxID      string  `json:"tx_id"`
-	Chain     string  `json:"chain"`
-	From      string  `json:"from"`
-	To        string  `json:"to"`
-	Amount    float64 `json:"amount"`
-	Asset     string  `json:"asset"`
-	Timestamp int64   `json:"timestamp"`
+	TxID        string  `json:"tx_id"`
+	Chain       string  `json:"chain"`
+	From        string  `json:"from"`
+	To          string  `json:"to"`
+	Amount      float64 `json:"amount"`
+	AmountExact string  `json:"amount_exact,omitempty"`
+	Asset       string  `json:"asset"`
+	Timestamp   int64   `json:"timestamp"`
+	AssetID     string  `json:"asset_id,omitempty"`
+	EventID     string  `json:"event_id,omitempty"`
 }
 
 // AddressInfo - balance and activity snapshot of an address
 type AddressInfo struct {
-	Address string  `json:"address"`
-	Chain   string  `json:"chain"`
-	Balance float64 `json:"balance"`
-	Asset   string  `json:"asset"`
-	TxCount int     `json:"tx_count"`
+	Address            string  `json:"address"`
+	Chain              string  `json:"chain"`
+	Balance            float64 `json:"balance"`
+	BalanceUnavailable bool    `json:"balance_unavailable,omitempty"`
+	Asset              string  `json:"asset"`
+	TxCount            int     `json:"tx_count"`
+	TxCountUnavailable bool    `json:"tx_count_unavailable,omitempty"`
 }
 
 // Adapter - unified interface every chain implements
@@ -35,42 +40,36 @@ type Adapter interface {
 	Transfers(addr string, limit int) ([]Transfer, error)
 }
 
-var (
-	reEVM  = regexp.MustCompile(`^0x[0-9a-fA-F]{40}$`)
-	reBTC  = regexp.MustCompile(`^(bc1[a-z0-9]{25,90}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$`)
-	reTron = regexp.MustCompile(`^T[1-9A-HJ-NP-Za-km-z]{33}$`)
-	reSol  = regexp.MustCompile(`^[1-9A-HJ-NP-Za-km-z]{32,44}$`)
-	reXRP  = regexp.MustCompile(`^r[1-9A-HJ-NP-Za-km-z]{24,34}$`)
-	reTON  = regexp.MustCompile(`^[EU]Q[A-Za-z0-9_-]{46}$`)
-	reLTC  = regexp.MustCompile(`^(ltc1[a-z0-9]{25,90}|[LM][1-9A-HJ-NP-Za-km-z]{25,34})$`)
-	reDOGE = regexp.MustCompile(`^D[1-9A-HJ-NP-Za-km-z]{25,34}$`)
-	reBCH  = regexp.MustCompile(`^(bitcoincash:)?[qp][a-z0-9]{38,45}$`)
-)
+var reEVM = regexp.MustCompile(`^0x[0-9a-fA-F]{40}$`)
 
-// Detect - guess the chain from address format
+// Detect identifies the family of an address, allowing provider-supplied EVM casing.
 func Detect(addr string) string {
 	addr = strings.TrimSpace(addr)
-	switch {
-	case reEVM.MatchString(addr):
+	if evmx.IsAddress(addr) {
 		return "evm"
-	case reBTC.MatchString(addr):
-		return "bitcoin"
-	case reTron.MatchString(addr):
-		return "tron"
-	case reXRP.MatchString(addr):
-		return "xrp"
-	case reTON.MatchString(addr):
-		return "ton"
-	case reLTC.MatchString(addr):
-		return "litecoin"
-	case reDOGE.MatchString(addr):
-		return "dogecoin"
-	case reBCH.MatchString(addr):
-		return "bitcoin-cash"
-	case reSol.MatchString(addr):
-		return "solana"
 	}
-	return ""
+	_, family := nonEVMAddress(addr, "")
+	return family
+}
+
+// CanonicalAddress maps supported aliases to one account identity.
+func CanonicalAddress(addr string) string {
+	addr = strings.TrimSpace(addr)
+	if evmx.IsAddress(addr) {
+		return strings.ToLower(addr)
+	}
+	if strings.HasPrefix(addr, "BC1") && validWitness(addr, "bc") || strings.HasPrefix(addr, "LTC1") && validWitness(addr, "ltc") {
+		return strings.ToLower(addr)
+	}
+	if len(addr) <= 128 {
+		if cash, ok := cashAddress(addr); ok {
+			return cash
+		}
+	}
+	if canonical, ok := tonaddr.Canonical(addr); ok {
+		return canonical
+	}
+	return addr
 }
 
 // AdapterFor - build the adapter for a detected chain
@@ -80,6 +79,12 @@ func AdapterFor(chain string) Adapter {
 		return &BTC{}
 	case "evm":
 		return NewEVM()
+	case "ethereum", "bsc", "polygon", "arbitrum", "optimism", "base":
+		for _, network := range NewEVM().Networks {
+			if network.Name == chain {
+				return &EVM{Networks: []evmNetwork{network}}
+			}
+		}
 	case "solana":
 		return &Solana{}
 	case "tron":
@@ -89,11 +94,11 @@ func AdapterFor(chain string) Adapter {
 	case "ton":
 		return &TON{}
 	case "litecoin":
-		return &Blockchair{Network: "litecoin", Symbol: "LTC"}
+		return newBlockCypher("litecoin", "LTC", "ltc")
 	case "dogecoin":
-		return &Blockchair{Network: "dogecoin", Symbol: "DOGE"}
+		return newDogecoin()
 	case "bitcoin-cash":
-		return &Blockchair{Network: "bitcoin-cash", Symbol: "BCH"}
+		return newHaskoinBCH()
 	}
 	return nil
 }

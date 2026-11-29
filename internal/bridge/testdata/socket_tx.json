@@ -1,0 +1,43 @@
+{
+ "success": true,
+ "result": [
+  {
+   "_id": "6b085f9029737614659f39fe",
+   "srcTransactionHash": "0x12dff6b69e63cfc9f4b79c0007af44cb738507c0409b5d5685e71feadc3819a2",
+   "identifier": "2452712-137-across-non-evm",
+   "destTransactionHash": "0xa7c14f45e7ad1720fc1fe18b09ae30e58370105ab52fde9d6de0883e71e2084c",
+   "bridgeName": "across",
+   "createdAt": "2026-11-26T16:34:24.351Z",
+   "destAmount": "14997878513340181",
+   "destBlockHash": "0x5f15b70492eeb16e5f5f6a8c6a4ecad625b793e58003b977430e0dd751ac78bb",
+   "destBlockNumber": 26500597,
+   "destBlockTimeStamp": 1795710827,
+   "destTokenAddress": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+   "destTokenDecimals": 18,
+   "destTokenName": "Ethereum",
+   "destTokenSymbol": "ETH",
+   "fromChainId": 137,
+   "gasUsed": "1784017",
+   "isIntermediateToken": false,
+   "isPartialTx": false,
+   "isSocketTx": false,
+   "isSwapAndBridge": false,
+   "metadata": "no-refund",
+   "recipient": "0x3cdc87babf7b4e5d4b39375bd7bae5034b379bdb",
+   "sender": "0x1daf9835b5e99244a484bde9702d1e3e1b58264a",
+   "srcAmount": "15059009054696818",
+   "srcBlockHash": "0x02754c1eca1f9cdad368479a6a86817289e9ecebb795ed637e8266d35bb4b15c",
+   "srcBlockNumber": 98003564,
+   "srcBlockTimeStamp": 1795710820,
+   "srcTokenAddress": "0x7ceb23fd6bc0add59e62ac25578270cff1b9f619",
+   "srcTokenDecimals": 18,
+   "srcTokenName": "Wrapped Ether",
+   "srcTokenSymbol": "WETH",
+   "to": "0xd1e9ff33ec28f9dd8d99e685a2b0f29dcaa095a3",
+   "toChainId": 1,
+   "updatedAt": "2026-11-26T16:34:24.351Z",
+   "srcTxStatus": "COMPLETED",
+   "destTxStatus": "COMPLETED"
+  }
+ ]
+}

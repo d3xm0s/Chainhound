@@ -1,0 +1,55 @@
+{
+  "block_hash": "1dd68132e02478fde9cb8e66159ef099d6455aece056b621fc849dddab7c2af6",
+  "block_height": 6473867,
+  "block_index": 1,
+  "hash": "b424005597b5e8400691740898fbd518c4aa3b32c233f5dd05636207b137e716",
+  "addresses": [
+    "D9Sj9gniY8vxZPjLrvG4zoevtjatbtav2a",
+    "DTM26pwbqJor4cw66LJHn76V46bKF7A3Tj"
+  ],
+  "total": 11369332253,
+  "fees": 100000000,
+  "size": 225,
+  "preference": "high",
+  "relayed_by": "159.203.65.214:22556",
+  "confirmed": "2026-11-26T16:49:53Z",
+  "received": "2026-11-26T16:49:52.178Z",
+  "ver": 1,
+  "double_spend": false,
+  "vin_sz": 1,
+  "vout_sz": 2,
+  "confirmations": 1,
+  "confidence": 1,
+  "inputs": [
+    {
+      "prev_hash": "7813a79cf6dd0b3dbe89a2dca5bd5d24486d1d1c494d37865d9069c97022e362",
+      "output_index": 0,
+      "script": "47304402202fc3eb6baecc4beacb272d3b4597c9fda0d364d602698644cbf09cd5ad5a4ee102205258a4a2020604db4bdd5a977bd1ce6356660e5392e5caa2096e008a7062cdf00121026f606f8a431c15915aa432075d4ff6a3a780d3872ff778ae47e6efa7290dc365",
+      "output_value": 11469332253,
+      "sequence": 4294967295,
+      "addresses": [
+        "D9Sj9gniY8vxZPjLrvG4zoevtjatbtav2a"
+      ],
+      "script_type": "pay-to-pubkey-hash",
+      "age": 5003171
+    }
+  ],
+  "outputs": [
+    {
+      "value": 127844053,
+      "script": "76a9142f3622bb52c7694421670e49ad47aad47faf5b8688ac",
+      "addresses": [
+        "D9Sj9gniY8vxZPjLrvG4zoevtjatbtav2a"
+      ],
+      "script_type": "pay-to-pubkey-hash"
+    },
+    {
+      "value": 11241488200,
+      "script": "76a914f3940dc1deb890e9220986e58e83d831bd75df3788ac",
+      "addresses": [
+        "DTM26pwbqJor4cw66LJHn76V46bKF7A3Tj"
+      ],
+      "script_type": "pay-to-pubkey-hash"
+    }
+  ]
+}

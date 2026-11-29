@@ -1,0 +1,40 @@
+[
+ {
+  "name": "Binance",
+  "desc": "1",
+  "account": "rEb8TK3gBgk5auZkwc6sHnwrGVJH8DuaLh",
+  "domain": "binance.com",
+  "twitter": "binance",
+  "verified": true
+ },
+ {
+  "name": "KuCoin",
+  "desc": "11",
+  "account": "rLpvuHZFE46NUyZH5XaMvmYRJZF7aory7t",
+  "domain": "kucoin.com",
+  "twitter": "kucoincom"
+ },
+ {
+  "name": "1xBet",
+  "desc": "1",
+  "account": "rP1afBEfikTz7hJh2ExCDni9W4Bx1dUMRk",
+  "domain": "1xbet.com",
+  "twitter": "1xbet_Eng",
+  "verified": true
+ },
+ {
+  "name": "1xBet",
+  "desc": "2",
+  "account": "rpE6gE8jEN1trDwQwe47VmgDL5y6m3XX2n",
+  "domain": "1xbet.com",
+  "twitter": "1xbet_Eng",
+  "verified": true
+ },
+ {
+  "name": "1xBet",
+  "desc": "3",
+  "account": "rPt184ABG32QuTVdX7shubG6csZiFxjMGv",
+  "domain": "1xbet.com",
+  "twitter": "1xbet_Eng"
+ }
+]

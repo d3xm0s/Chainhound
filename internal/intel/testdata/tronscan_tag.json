@@ -1,0 +1,38 @@
+{
+    "blueTag": "",
+    "greyTag": "",
+    "redTag": "",
+    "publicTag": "Binance-Hot 2",
+    "chainTags": {
+        "Assets": [
+            {
+                "tagNameKey": "n_tag_high_balance",
+                "tagDescKey": "n_tag_high_balance_tip",
+                "tagName": "High Balance",
+                "tagDesc": "Total assets over $10k"
+            }
+        ],
+        "Activity": [
+            {
+                "tagNameKey": "n_tag_large_trader",
+                "tagDescKey": "n_tag_large_trader_tip",
+                "tagName": "Large Trader",
+                "tagDesc": "Have made large transactions over $10k"
+            }
+        ],
+        "DeFi": [],
+        "NFT": [
+            {
+                "tagNameKey": "n_tag_nft_collector",
+                "tagDescKey": "n_tag_nft_collector_tip",
+                "tagName": "NFT Collector",
+                "tagDesc": "Currently holding at least one NFT"
+            }
+        ],
+        "Governance": []
+    },
+    "refreshTimeInfo": {
+        "type": "realtime",
+        "lastUpdateTime": 1795712896
+    }
+}

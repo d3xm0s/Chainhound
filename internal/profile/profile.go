@@ -1,20 +1,20 @@
-// Chainhound - multi-chain investigation engine
-// Author: d3xm0s <null0x1sec@proton.me>
-
 package profile
 
 import (
-	"encoding/json"
+	"context"
 	"fmt"
-	"net/http"
+	"math"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/d3xm0s/chainhound/internal/chains"
+	"github.com/d3xm0s/chainhound/internal/intel"
 	"github.com/d3xm0s/chainhound/internal/osint"
+	"github.com/d3xm0s/chainhound/internal/workprogress"
 )
 
-// Signal - one identity clue with a confidence rating
+// Signal describes an observation within the sampled data.
 type Signal struct {
 	Kind       string `json:"kind"`
 	Detail     string `json:"detail"`
@@ -29,86 +29,180 @@ type Touchpoint struct {
 	Category string `json:"category"`
 }
 
-// Profile - every identity signal we can extract about the wallet holder
+// Profile summarizes sampled public address activity.
 type Profile struct {
-	Address         string       `json:"address"`
-	Chain           string       `json:"chain"`
-	Balance         float64      `json:"balance"`
-	Asset           string       `json:"asset"`
-	TxCount         int          `json:"tx_count"`
-	FirstSeen       int64        `json:"first_seen"`
-	LastSeen        int64        `json:"last_seen"`
-	AgeDays         int          `json:"age_days"`
-	FirstFunder     string       `json:"first_funder,omitempty"`
-	FirstFunderName string       `json:"first_funder_name,omitempty"`
-	EntityType      string       `json:"entity_type"` // human, bot, service, unknown
-	TimezoneHint    string       `json:"timezone_hint,omitempty"`
-	TimezoneHintRU  string       `json:"timezone_hint_ru,omitempty"`
-	ENS             string       `json:"ens,omitempty"`
-	Touchpoints     []Touchpoint `json:"touchpoints,omitempty"`
-	Signals         []Signal     `json:"signals"`
+	Address              string           `json:"address"`
+	Chain                string           `json:"chain"`
+	Balance              float64          `json:"balance"`
+	Asset                string           `json:"asset"`
+	TxCount              int              `json:"tx_count"`
+	TxCountUnavailable   bool             `json:"tx_count_unavailable,omitempty"`
+	FirstSeen            int64            `json:"first_seen"`
+	LastSeen             int64            `json:"last_seen"`
+	AgeDays              int              `json:"age_days"`
+	FirstFunder          string           `json:"first_funder,omitempty"`
+	FirstFunderName      string           `json:"first_funder_name,omitempty"`
+	FirstFunderChain     string           `json:"first_funder_chain,omitempty"`
+	FirstFundingTransfer *chains.Transfer `json:"first_funding_transfer,omitempty"`
+	SampledTransfers     int              `json:"sampled_transfers"`
+	DatedTransactions    int              `json:"dated_transactions"`
+	SampledInbound       int              `json:"sampled_inbound_transfers"`
+	SampledOutbound      int              `json:"sampled_outbound_transfers"`
+	EntityType           string           `json:"entity_type"`
+	TimezoneHint         string           `json:"timezone_hint,omitempty"`
+	TimezoneHintRU       string           `json:"timezone_hint_ru,omitempty"`
+	ENS                  string           `json:"ens,omitempty"`
+	Touchpoints          []Touchpoint     `json:"touchpoints,omitempty"`
+	Signals              []Signal         `json:"signals"`
+	Coverage             chains.Coverage  `json:"coverage"`
+	BalanceError         string           `json:"balance_error,omitempty"`
 }
 
-var profileClient = &http.Client{Timeout: 20 * time.Second}
+var resolveEthereumName = intel.ResolveEthereumName
 
-// nativeAssets - the currencies that actually fund wallets
+// Native symbols support providers that do not yet expose native asset IDs.
 var nativeAssets = map[string]bool{
 	"ETH": true, "BNB": true, "POL": true, "BTC": true, "SOL": true,
 	"TRX": true, "TON": true, "XRP": true, "LTC": true, "DOGE": true, "BCH": true,
 }
 
-// Build - aggregate every holder signal we can extract from public data
 func Build(addr string) (*Profile, error) {
+	p, _, err := BuildWithTransfers(addr)
+	return p, err
+}
+
+// BuildWithTransfers lets the dossier reuse the exact profile sample.
+func BuildWithTransfers(addr string) (*Profile, []chains.Transfer, error) {
+	return BuildWithProgress(context.Background(), addr, nil)
+}
+
+func WorkUnits(adapter chains.Adapter) int {
+	total := chains.BalanceReadCount(adapter) + chains.TransferReadCount(adapter) + 1
+	if adapter.Chain() == "evm" {
+		total++
+	}
+	return total
+}
+
+func BuildWithProgress(ctx context.Context, addr string, counter *workprogress.Counter) (*Profile, []chains.Transfer, error) {
+	typed := strings.TrimSpace(addr)
+	addr = chains.UserAddress(addr)
 	chain := chains.Detect(addr)
 	if chain == "" {
-		return nil, fmt.Errorf("unrecognized address format: %s", addr)
+		return nil, nil, fmt.Errorf("unrecognized address format: %s", typed)
 	}
 	adapter := chains.AdapterFor(chain)
 	if adapter == nil {
-		return nil, fmt.Errorf("no adapter for chain: %s", chain)
+		return nil, nil, fmt.Errorf("no adapter for chain: %s", chain)
 	}
+	if counter == nil {
+		counter = workprogress.New(ctx, WorkUnits(adapter), nil)
+	}
+	return buildProfileProgress(ctx, addr, chain, adapter, counter)
+}
 
+func buildProfileProgress(ctx context.Context, addr, chain string, adapter chains.Adapter, counter *workprogress.Counter) (*Profile, []chains.Transfer, error) {
 	p := &Profile{Address: addr, Chain: chain}
 
-	info, err := adapter.Info(addr)
+	if err := counter.Stage("balance"); err != nil {
+		return nil, nil, err
+	}
+	info, balanceCoverage, err := chains.ReadInfoProgress(ctx, adapter, addr, counter.Finish)
+	if observeErr := counter.Err(); observeErr != nil {
+		return nil, nil, observeErr
+	}
 	if err == nil {
-		p.Balance = info.Balance
-		p.Asset = info.Asset
+		if info.BalanceUnavailable {
+			p.BalanceError = "A single native balance is unavailable"
+		} else {
+			p.Balance, p.Asset = info.Balance, info.Asset
+		}
 		p.TxCount = info.TxCount
+		p.TxCountUnavailable = info.TxCountUnavailable
+	} else {
+		p.BalanceError = err.Error()
+		p.TxCountUnavailable = true
 	}
 
-	transfers, err := adapter.Transfers(addr, 100)
+	if err := counter.Stage("transfers"); err != nil {
+		return p, nil, err
+	}
+	transfers, coverage, err := chains.ReadTransfersProgress(ctx, adapter, addr, 100, counter.Finish)
 	if err != nil {
-		return p, fmt.Errorf("transfers unavailable: %w", err)
+		return p, nil, err
+	}
+	p.Coverage = coverage
+	// Balance and identity lookup coverage belongs to the final report.
+	// Activity classifications below use the transfer sample's coverage only.
+	if chain == "evm" {
+		defer func() { p.Coverage.Merge(balanceCoverage) }()
+	}
+	if coverage.Succeeded == 0 {
+		return p, nil, fmt.Errorf("transfer history unavailable for %s", addr)
 	}
 
-	// timeline
+	if chain == "evm" {
+		if err := counter.Stage("ens"); err != nil {
+			return p, nil, err
+		}
+		p.ENS, err = resolveEthereumName(ctx, addr)
+		balanceCoverage.RecordRead(addr, "ethereum", "ENS", "primary name", err)
+		if err := counter.Finish("ens", "ethereum"); err != nil {
+			return p, nil, err
+		}
+	}
+	if err := counter.Stage("analysis"); err != nil {
+		return p, nil, err
+	}
+	type transactionKey struct{ chain, hash string }
+	type eventKey struct {
+		transactionKey
+		event string
+	}
 	hours := map[int]int{}
-	activeHours := map[int]bool{}
+	dated := map[transactionKey]bool{}
+	events := map[eventKey]bool{}
+	var observed []chains.Transfer
 	var inflows, outflows int
 	for _, t := range transfers {
-		if t.Timestamp == 0 {
+		t.From, t.To = chains.CanonicalAddress(t.From), chains.CanonicalAddress(t.To)
+		if (t.To != addr && t.From != addr) || t.Amount <= 0 || math.IsNaN(t.Amount) || math.IsInf(t.Amount, 0) {
 			continue
 		}
-		if p.FirstSeen == 0 || t.Timestamp < p.FirstSeen {
-			p.FirstSeen = t.Timestamp
+		key := transactionKey{t.Chain, t.TxID}
+		if t.TxID != "" && t.EventID != "" {
+			event := eventKey{key, t.EventID}
+			if events[event] {
+				continue
+			}
+			events[event] = true
 		}
-		if t.Timestamp > p.LastSeen {
-			p.LastSeen = t.Timestamp
+		observed = append(observed, t)
+		if t.Timestamp > 0 {
+			if p.FirstSeen == 0 || t.Timestamp < p.FirstSeen {
+				p.FirstSeen = t.Timestamp
+			}
+			if t.Timestamp > p.LastSeen {
+				p.LastSeen = t.Timestamp
+			}
+			if t.TxID != "" && !dated[key] {
+				dated[key] = true
+				hours[time.Unix(t.Timestamp, 0).UTC().Hour()]++
+			}
 		}
-		tm := time.Unix(t.Timestamp, 0).UTC()
-		hours[tm.Hour()]++
-		activeHours[tm.Hour()] = true
 
+		if t.From == t.To {
+			continue
+		}
 		cp := t.To
-		if sameFold(t.To, addr) {
+		if t.To == addr {
 			inflows++
 			cp = t.From
 		} else {
 			outflows++
 		}
 		// labeled counterparties - leverage points
-		if l, ok := osint.Lookup(cp); ok {
+		if l, ok := osint.LookupOnChain(cp, t.Chain); ok {
 			dup := false
 			for _, tp := range p.Touchpoints {
 				if tp.Address == cp {
@@ -122,60 +216,65 @@ func Build(addr string) (*Profile, error) {
 		}
 	}
 
-	// first funder - earliest inbound native transfer, spam tokens do not fund wallets
 	nativeFirst := int64(0)
 	anyFirst := int64(0)
-	nativeFunder := ""
-	anyFunder := ""
-	for _, t := range transfers {
-		if !sameFold(t.To, addr) || t.Timestamp == 0 || isZeroAddr(t.From) {
+	var nativeFunder, anyFunder chains.Transfer
+	for _, t := range observed {
+		if t.To != addr || t.From == addr || t.TxID == "" || t.Timestamp <= 0 || t.From == "" || isZeroAddr(t.From) {
 			continue
 		}
 		if anyFirst == 0 || t.Timestamp < anyFirst {
 			anyFirst = t.Timestamp
-			anyFunder = t.From
+			anyFunder = t
 		}
-		if nativeAssets[t.Asset] && (nativeFirst == 0 || t.Timestamp < nativeFirst) {
+		native := t.AssetID == "native" || (t.AssetID == "" && nativeAssets[t.Asset])
+		if native && (nativeFirst == 0 || t.Timestamp < nativeFirst) {
 			nativeFirst = t.Timestamp
-			nativeFunder = t.From
+			nativeFunder = t
 		}
 	}
-	p.FirstFunder = nativeFunder
-	if p.FirstFunder == "" {
-		p.FirstFunder = anyFunder
+	selected := nativeFunder
+	if selected.From == "" {
+		selected = anyFunder
+	}
+	p.FirstFunder = selected.From
+	p.FirstFunderChain = selected.Chain
+	p.SampledTransfers = len(observed)
+	p.DatedTransactions = len(dated)
+	p.SampledInbound, p.SampledOutbound = inflows, outflows
+	if selected.From != "" {
+		p.FirstFundingTransfer = &selected
 	}
 	if p.FirstSeen > 0 {
 		p.AgeDays = int(time.Since(time.Unix(p.FirstSeen, 0)).Hours() / 24)
 	}
 	if p.FirstFunder != "" {
-		if l, ok := osint.Lookup(p.FirstFunder); ok {
+		if l, ok := osint.LookupOnChain(p.FirstFunder, p.FirstFunderChain); ok {
 			p.FirstFunderName = l.Name
 		}
 	}
 
-	// entity type - bots never sleep
-	if len(activeHours) >= 20 {
-		p.EntityType = "bot/service"
-	} else if len(activeHours) >= 1 {
-		p.EntityType = "human"
-	} else {
+	switch {
+	case len(hours) >= 20:
+		p.EntityType = "distributed activity"
+	case inflows > 0 && outflows > 0:
+		p.EntityType = "mixed activity"
+	case inflows > 0 && hasDirectionalEvidence(p):
+		p.EntityType = "collector"
+	case outflows > 0 && hasDirectionalEvidence(p):
+		p.EntityType = "distributor"
+	default:
 		p.EntityType = "unknown"
 	}
 
-	// timezone hint from the quiet window - where is this holder's night
-	p.TimezoneHint, p.TimezoneHintRU = timezoneHint(hours)
-
-	// ENS reverse lookup for EVM
-	if chain == "evm" {
-		p.ENS = ensResolve(addr)
-	}
+	p.TimezoneHint, p.TimezoneHintRU = quietWindow(hours)
 
 	p.Signals = buildSignals(p, inflows, outflows)
-	return p, nil
+	return p, observed, counter.Finish("analysis", "")
 }
 
-// timezoneHint - assume the 6 quietest UTC hours are the holder's night (0:00-6:00 local)
-func timezoneHint(hours map[int]int) (string, string) {
+// quietWindow describes a UTC histogram without inferring a region.
+func quietWindow(hours map[int]int) (string, string) {
 	total := 0
 	for _, c := range hours {
 		total += c
@@ -183,7 +282,7 @@ func timezoneHint(hours map[int]int) (string, string) {
 	if total < 8 {
 		return "", ""
 	}
-	bestStart, bestSum := 0, 1<<62
+	bestStart, bestSum := 0, total+1
 	for start := 0; start < 24; start++ {
 		sum := 0
 		for i := 0; i < 6; i++ {
@@ -193,110 +292,92 @@ func timezoneHint(hours map[int]int) (string, string) {
 			bestSum, bestStart = sum, start
 		}
 	}
-	offset := ((12 - bestStart) % 24)
-	if offset > 12 {
-		offset -= 24
+	end := (bestStart + 6) % 24
+	return fmt.Sprintf("%02d:00-%02d:00 UTC (%d of %d dated sample transactions)", bestStart, end, bestSum, total),
+		fmt.Sprintf("%02d:00-%02d:00 UTC (%d из %d транзакций выборки с датой)", bestStart, end, bestSum, total)
+}
+
+// windowIsPartial - the sample may not reach back to the first transaction of the address
+func windowIsPartial(p *Profile) bool {
+	if p.Coverage.Incomplete() || p.Coverage.Failed > 0 || len(p.Coverage.Samples) > 0 {
+		return true
 	}
-	switch {
-	case offset >= 2 && offset <= 4:
-		return "likely Eastern Europe / Middle East / East Africa (UTC+" + itoa(offset) + ")",
-			"вероятно Восточная Европа / Ближний Восток / Восточная Африка (UTC+" + itoa(offset) + ")"
-	case offset >= 5 && offset <= 8:
-		return "likely South / Southeast Asia (UTC+" + itoa(offset) + ")",
-			"вероятно Южная / Юго-Восточная Азия (UTC+" + itoa(offset) + ")"
-	case offset >= 9 && offset <= 11:
-		return "likely East Asia / Australia (UTC+" + itoa(offset) + ")",
-			"вероятно Восточная Азия / Австралия (UTC+" + itoa(offset) + ")"
-	case offset >= -1 && offset <= 1:
-		return "likely UK / West Europe / West Africa (UTC" + signed(offset) + ")",
-			"вероятно Великобритания / Западная Европа / Западная Африка (UTC" + signed(offset) + ")"
-	case offset >= -5 && offset <= -2:
-		return "likely US East / South America (UTC" + signed(offset) + ")",
-			"вероятно Восточное побережье США / Южная Америка (UTC" + signed(offset) + ")"
-	case offset >= -8 && offset <= -6:
-		return "likely US West (UTC" + signed(offset) + ")",
-			"вероятно Западное побережье США (UTC" + signed(offset) + ")"
-	}
-	return "night window around " + itoa(bestStart) + ":00 UTC",
-		"ночное окно около " + itoa(bestStart) + ":00 UTC"
+	return !p.TxCountUnavailable && p.TxCount > p.DatedTransactions
 }
 
 func buildSignals(p *Profile, inflows, outflows int) []Signal {
 	var s []Signal
 
 	if p.FirstFunder != "" {
-		conf := "medium"
-		en := "wallet was first funded by " + p.FirstFunder
-		ru := "кошелёк впервые пополнен с " + p.FirstFunder
+		en := "observed funding source in the sampled history: " + p.FirstFunder
+		ru := "наблюдаемый источник средств в выборке: " + p.FirstFunder
+		confidence := "medium"
+		// The earliest inbound transfer of a window is the first funder only
+		// when the window reaches back to the first transaction. A sample cut
+		// by its size limit, a failed read or a history longer than the sample
+		// can all hide an earlier one, and two runs then name different funders.
+		if windowIsPartial(p) {
+			en = "earliest funding in the fetched window, older history was not read: " + p.FirstFunder
+			ru = "самое раннее поступление в загруженной выборке, более старая история не прочитана: " + p.FirstFunder
+			confidence = "low"
+		}
 		if p.FirstFunderName != "" {
 			en += " (" + p.FirstFunderName + ")"
 			ru += " (" + p.FirstFunderName + ")"
-			conf = "high"
 		}
-		en += " - funding source often belongs to the same holder or his exchange account"
-		ru += " - источник финансирования часто принадлежит самому держателю или его аккаунту на бирже"
-		s = append(s, Signal{"first-funder", en, ru, conf})
+		s = append(s, Signal{"first-funder", en, ru, confidence})
 	}
 
 	for _, tp := range p.Touchpoints {
 		if tp.Category == "exchange" {
 			s = append(s, Signal{
-				"kyc-leverage",
-				"interacts with " + tp.Name + " - the exchange holds KYC on the account, legal request can identify the holder",
-				"взаимодействует с " + tp.Name + " - у биржи есть KYC по аккаунту, юридический запрос может идентифицировать держателя",
-				"high",
+				"exchange-touchpoint",
+				"sample includes a transfer involving " + tp.Name + " (exchange label)",
+				"в выборке есть перевод с участием " + tp.Name + " (метка биржи)",
+				"medium",
 			})
 		}
 		if tp.Category == "mixer" || tp.Category == "sanctioned" || tp.Category == "exploit" {
 			s = append(s, Signal{
-				"illicit-touchpoint",
-				"interacts with " + tp.Name + " [" + tp.Category + "] - holder knowingly touches illicit infrastructure",
-				"взаимодействует с " + tp.Name + " [" + tp.Category + "] - держатель осознанно касается криминальной инфраструктуры",
-				"high",
+				"labeled-touchpoint",
+				"sample includes a transfer involving " + tp.Name + " [" + tp.Category + "]",
+				"в выборке есть перевод с участием " + tp.Name + " [" + tp.Category + "]",
+				"medium",
 			})
 		}
 	}
 
 	if p.ENS != "" {
 		s = append(s, Signal{
-			"ens-identity",
-			"reverse ENS record: " + p.ENS + " - self-chosen name, search it across social networks",
-			"обратная ENS-запись: " + p.ENS + " - имя выбрано самим владельцем, ищи его по соцсетям",
+			"ens-record",
+			"forward-confirmed primary ENS name: " + p.ENS,
+			"имя ENS подтверждено прямой и обратной записями: " + p.ENS,
 			"high",
 		})
 	}
 
-	if p.EntityType == "bot/service" {
+	if p.EntityType == "distributed activity" {
 		s = append(s, Signal{
-			"automation",
-			"active in 20+ distinct hours of day - automated bot or round-the-clock operation, not a single human",
-			"активность в 20+ различных часах суток - автоматический бот или круглосуточная операция, не один человек",
+			"activity-hours",
+			"sample contains activity in 20 or more distinct UTC hour slots",
+			"в выборке есть активность в 20 и более часовых интервалах суток по UTC",
 			"medium",
 		})
-	} else if p.EntityType == "human" && p.TimezoneHint != "" {
+	}
+	if p.TimezoneHint != "" {
 		s = append(s, Signal{
-			"timezone",
-			"activity pattern suggests human operator - " + p.TimezoneHint,
-			"паттерн активности указывает на человека-оператора - " + p.TimezoneHintRU,
+			"quiet-window",
+			"a least-active six-hour window: " + p.TimezoneHint,
+			"одно из шестичасовых окон с наименьшей активностью: " + p.TimezoneHintRU,
 			"low",
 		})
 	}
 
-	// burner check is reliable only when the fetched window covers the full history
-	if p.AgeDays > 0 && p.AgeDays < 14 && p.TxCount <= 110 {
-		s = append(s, Signal{
-			"burner-wallet",
-			fmt.Sprintf("wallet is only %d days old - fresh burner created right before the operation", p.AgeDays),
-			fmt.Sprintf("кошельку всего %d дней - свежий одноразовый адрес, созданный прямо перед операцией", p.AgeDays),
-			"medium",
-		})
-	}
-
-	if inflows > 0 && outflows == 0 {
+	if inflows > 0 && outflows == 0 && hasDirectionalEvidence(p) {
 		s = append(s, Signal{
 			"collector",
-			"only receives, never spends - collection address, holder operates from a different wallet",
-			"только принимает, никогда не тратит - адрес-сборщик, держатель действует с другого кошелька",
+			"the sampled transfers are exclusively inbound",
+			"выборка содержит только входящие переводы",
 			"medium",
 		})
 	}
@@ -305,6 +386,10 @@ func buildSignals(p *Profile, inflows, outflows int) []Signal {
 		return rank(s[i].Confidence) < rank(s[j].Confidence)
 	})
 	return s
+}
+
+func hasDirectionalEvidence(p *Profile) bool {
+	return p.DatedTransactions >= 8 && !p.Coverage.Incomplete()
 }
 
 func rank(conf string) int {
@@ -317,51 +402,6 @@ func rank(conf string) int {
 	return 2
 }
 
-// ensResolve - reverse lookup through the public ENS resolver
-func ensResolve(addr string) string {
-	resp, err := profileClient.Get("https://api.ensideas.com/ens/resolve/" + addr)
-	if err != nil {
-		return ""
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return ""
-	}
-	var r struct {
-		Name string `json:"name"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&r); err != nil {
-		return ""
-	}
-	return r.Name
-}
-
-func sameFold(a, b string) bool {
-	if a == b {
-		return true
-	}
-	if len(a) == len(b) && (hasHexPrefix(a) || hasHexPrefix(b)) {
-		for i := range a {
-			ca, cb := a[i], b[i]
-			if ca >= 'A' && ca <= 'Z' {
-				ca += 32
-			}
-			if cb >= 'A' && cb <= 'Z' {
-				cb += 32
-			}
-			if ca != cb {
-				return false
-			}
-		}
-		return true
-	}
-	return false
-}
-
-func hasHexPrefix(s string) bool {
-	return len(s) > 2 && s[0] == '0' && s[1] == 'x'
-}
-
 func isZeroAddr(s string) bool {
 	for _, c := range s {
 		if c != '0' && c != 'x' && c != 'X' {
@@ -369,30 +409,4 @@ func isZeroAddr(s string) bool {
 		}
 	}
 	return len(s) > 0
-}
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	neg := n < 0
-	if neg {
-		n = -n
-	}
-	digits := []byte{}
-	for n > 0 {
-		digits = append([]byte{byte('0' + n%10)}, digits...)
-		n /= 10
-	}
-	if neg {
-		return "-" + string(digits)
-	}
-	return string(digits)
-}
-
-func signed(n int) string {
-	if n >= 0 {
-		return "+" + itoa(n)
-	}
-	return itoa(n)
 }
