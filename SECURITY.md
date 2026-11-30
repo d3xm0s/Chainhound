@@ -1,27 +1,27 @@
 # Security policy
 
-Chainhound reads untrusted data: pages, provider answers and documents written by the person under investigation. Treating all of it as hostile is the design rule, not an afterthought.
+## How to report a vulnerability
 
-## Reporting a vulnerability
+The preferred channel is **Report a vulnerability** on the Security tab of this repository (GitHub private vulnerability reporting). It stays private between you and the maintainers and supports discussion in place.
 
-Do not open a public issue. Write to **d3xm0s** - null0x1sec@proton.me with:
+If that channel is unavailable, write to the author directly: **null0x1sec@proton.me**.
 
-- what you found and which version or commit
-- how to reproduce it on a public address or a synthetic input
-- what it does to the user's machine, session or data
+## What to include
 
-You get an acknowledgment within 72 hours. Real vulnerabilities are fixed in a dedicated release and credited (unless you prefer to stay anonymous).
+- the version you run: the output of `chainhound version`, or the commit hash you built from
+- reproduction steps: what you did, on which address, page or input
+- expected behavior and the actual behavior you observed
+- the impact: what it does to the user's machine, session, keys or data
 
-## Scope of concern
+A report with these four points gets triaged. You receive a first answer within **7 days**.
 
-- code execution or script injection through decoded documents (provider responses, pages, token metadata, ENS, labels)
-- credential or session disclosure: password storage, session cookies, keys.json, notification tokens
-- local file access outside `~/.chainhound` or the explicitly configured `CHAINHOUND_HOME`
-- server-side request forgery through the archive, bridge and provider modules
-- data written with permissions wider than owner-only
+## Ground rules
 
-## Out of scope
+- **Do not open a public issue** before the fix ships. A public thread puts every user of the tool at risk while the patch is not ready.
+- **Text only.** Do not attach archives, binaries or links to third-party repositories that must be built or executed. Vulnerability reports written in plain text are accepted; anything that must run to be understood is not.
 
-- findings that describe a wallet, token or website - that is what the tool is for
-- rate limits, partial coverage and unavailable public providers
-- issues requiring physical access to the machine or a compromised operating system
+## Scope
+
+In scope: code execution through decoded documents, credential or session disclosure, file access outside the data directory, server-side request forgery, permissions wider than owner-only.
+
+Out of scope: wallet, token or website findings (that is what the tool is for), provider rate limits and coverage gaps, anything requiring a compromised operating system.
