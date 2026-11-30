@@ -193,7 +193,7 @@
     fetch('/api/v1/session')
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (s) {
-        if (!s || !s.required) return;
+        var guarded = !!(s && s.required);
         exit = document.createElement('button');
         exit.type = 'button';
         exit.className = 'ch-rail-exit';
@@ -215,7 +215,8 @@
           try {
             var response = await fetch('/api/v1/logout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Chainhound': '1' }, body: '{}' });
             if (!response.ok && response.status !== 401) throw new Error('logout failed');
-            finishLogout(true);
+            // without a password the workspace survives the sign-out click
+            if (guarded) { finishLogout(true); } else { location.replace('/'); }
           } catch (e) {
             exit.disabled = false;
             exitTip.hidden = true;
