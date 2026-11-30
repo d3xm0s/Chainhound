@@ -6,9 +6,10 @@ Chainhound automates the routine of crypto investigations: it traces fund flows 
 
 Built by **d3xm0s** - null0x1sec@proton.me
 
+English version · [Русская версия](README.ru.md)
+
 ![Chainhound dashboard](docs/dashboard.png)
 ![Chainhound risk engine](docs/risk-tab.png)
-![Chainhound keys page](docs/keys.png)
 
 ## Why Chainhound
 
