@@ -36,7 +36,7 @@ let genCounter = 0;
 // i18n - interface strings in english and russian
 const I18N = {
   en: {
-    page_title: 'Chainhound - Investigation Dashboard', app_subtitle: 'investigation engine',
+    page_title: 'Chainhound - Investigation Dashboard', app_subtitle: 'investigation engine - d3xm0s',
     ethereum_mainnet: 'Ethereum Mainnet', export_csv: 'EXPORT CSV', trace_depth: 'Trace depth',
     addr_ph: 'Address - BTC · EVM · Solana · Tron · TON · XRP · LTC · DOGE · BCH',
     address: 'Wallet address',
@@ -130,6 +130,7 @@ const I18N = {
     txs: 'transactions',
     worth: 'USD estimate', worth_partial: 'partial USD estimate',
     connections: 'RELATED TRANSFERS',
+    spam_token: 'spam token - imitates a known brand or uses bait text, a phishing or dusting asset',
     unknown_wallet: 'unknown wallet - no attribution yet',
     open_explorer: 'open in explorer',
     assessment: 'assessment',
@@ -204,7 +205,7 @@ const I18N = {
     loading: 'TRACING...'
   },
   ru: {
-    page_title: 'Chainhound - Граф переводов', app_subtitle: 'граф переводов',
+    page_title: 'Chainhound - Граф переводов', app_subtitle: 'граф переводов - d3xm0s',
     ethereum_mainnet: 'Основная сеть Ethereum', export_csv: 'ЭКСПОРТ CSV', trace_depth: 'Глубина трассировки',
     addr_ph: 'Адрес - BTC · EVM · Solana · Tron · TON · XRP · LTC · DOGE · BCH',
     address: 'Адрес кошелька',
@@ -298,6 +299,7 @@ const I18N = {
     txs: 'транзакций',
     worth: 'оценка в USD', worth_partial: 'частичная оценка в USD',
     connections: 'СВЯЗАННЫЕ ПЕРЕВОДЫ',
+    spam_token: 'спам-токен - имитация известного бренда или текст-приманка, фишинг и дастинг',
     unknown_wallet: 'неизвестный кошелёк - атрибуции пока нет',
     open_explorer: 'открыть в обозревателе',
     assessment: 'оценка',
@@ -815,6 +817,24 @@ function assetName(symbol, assetID) {
   if (!assetID || assetID === 'native') return symbol;
   const id = assetID.length > 12 ? assetID.slice(0, 6) + '...' + assetID.slice(-4) : assetID;
   return symbol + ' [' + id + ']';
+}
+
+// spamToken - token names built to bait: brand impersonation and lure keywords
+// real issuers never mint these, they are dusting and phishing material
+function spamToken(symbol) {
+  if (!symbol) return null;
+  const s = symbol.toLowerCase();
+  const brands = ['binance', '币安', '市安', 'coinbase', 'kraken', 'okx', 'bybit', 'kucoin', 'gate', 'huobi'];
+  for (const b of brands) if (s.includes(b)) return 'brand';
+  const bait = ['解冻', '空投', '奖励', '电报', 'unfreeze', 'airdrop', 'claim', 'reward', ' tg', 'telegram'];
+  for (const k of bait) if (s.includes(k)) return 'bait';
+  return null;
+}
+
+// spamFlag - red marker chip next to a bait token name
+function spamFlag(symbol) {
+  if (!spamToken(symbol)) return '';
+  return ' <span style="color:#ff2e2e;font-weight:700" title="' + escapeHTML(t('spam_token')) + '">[spam]</span>';
 }
 
 // usdText - plain dollar value for canvas labels
@@ -1502,7 +1522,8 @@ function draw() {
       const selectedFlow = e === inspectedEdge;
       const nearEndpoints = Math.abs(ay - by) < 90;
       const labelY = selectedFlow && nearEndpoints ? Math.min(ly, ay, by) - 17 : ly;
-      pill(lx, labelY, value + ' ' + shown.asset + usdText(shown.asset, shown.amount, shown.asset_id), selectedFlow ? '#73dfff' : '#8a929d');
+      const spam = spamToken(shown.asset) && !selectedFlow;
+      pill(lx, labelY, value + ' ' + shown.asset + usdText(shown.asset, shown.amount, shown.asset_id), spam ? '#ff2e2e' : selectedFlow ? '#73dfff' : '#8a929d');
     }
   }
   for (const n of nodes) {
@@ -1804,7 +1825,7 @@ function connectionsHtml(n) {
     const cpName = name ? name + ' · ' + cp : cp;
     html += '<div style="margin:5px 0;font-size:11px;line-height:1.5;word-break:break-all">' +
       '<span style="color:' + (out ? '#ff8c1a' : '#9dff35') + ';font-weight:700">' + (out ? '→' : '←') + '</span> ' +
-      '<span style="color:#35d0ff">' + escapeHTML(fmtAmt(e.amount) + ' ' + assetName(e.asset, e.asset_id)) + '</span>' + usd(e.asset, e.amount, e.asset_id) +
+      '<span style="color:#35d0ff">' + escapeHTML(fmtAmt(e.amount) + ' ' + assetName(e.asset, e.asset_id)) + '</span>' + usd(e.asset, e.amount, e.asset_id) + spamFlag(e.asset) +
       '<br><span style="color:#7a7a80">' + escapeHTML(e.chain) + ' / ' + escapeHTML(cpName) + '</span></div>';
   }
   return html;
@@ -2177,7 +2198,7 @@ function dossierHtml(d) {
     let h = '<div style="margin-top:8px;color:#7a7a80;font-size:10px">' + title + '</div>';
     for (const f of list) {
       const asset = assetName(f.asset, f.asset_id) + (f.chain ? ' (' + f.chain + ')' : '');
-      h += '<div class="row"><b>' + f.total.toFixed(4) + ' ' + escapeHTML(asset) + usd(f.asset, f.total, f.asset_id) + '</b><span style="word-break:break-all">' +
+      h += '<div class="row"><b>' + f.total.toFixed(4) + ' ' + escapeHTML(asset) + usd(f.asset, f.total, f.asset_id) + spamFlag(f.asset) + '</b><span style="word-break:break-all">' +
         (f.label ? escapeHTML(f.label) + '<br>' : '') + escapeHTML(f.counterparty || t('unknown_counterparty')) + '</span></div>';
     }
     return h;

@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"strconv"
 	"sync"
 	"time"
 
+	"github.com/d3xm0s/chainhound/internal/keys"
 	"github.com/d3xm0s/chainhound/internal/netx"
 )
 
@@ -54,7 +54,7 @@ func (s *Solana) rpcEndpoint() string {
 	if s.endpoint != "" {
 		return s.endpoint
 	}
-	if configured := os.Getenv("CHAINHOUND_SOLANA_RPC"); configured != "" {
+	if configured := keys.SolanaRPC(); configured != "" {
 		return configured
 	}
 	return solRPCEndpoint

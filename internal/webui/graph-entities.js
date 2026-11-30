@@ -1,7 +1,7 @@
 // The canvas, directory and inspector share the same symbols and evidence.
 const graphEntities = (() => {
   const kinds = {
-    wallet:   {en:'Wallet / address',ru:'Кошелёк / адрес',color:'#bcc8d9',bg:'#1b222d',shape:'tile',path:'M4 8V6.5Q4 5 5.5 5L16 3.5V7 M4 7H18Q20 7 20 9V17Q20 19 18 19H6Q4 19 4 17Z M20 10.5H15Q12 13 15 15.5H20 M16.2 13h.2'},
+    wallet:   {en:'Wallet - address',ru:'Кошелёк - адрес',color:'#bcc8d9',bg:'#1b222d',shape:'tile',path:'M4 8V6.5Q4 5 5.5 5L16 3.5V7 M4 7H18Q20 7 20 9V17Q20 19 18 19H6Q4 19 4 17Z M20 10.5H15Q12 13 15 15.5H20 M16.2 13h.2'},
     exchange: {en:'Exchange',ru:'Биржа',color:'#55d7ef',bg:'#0c2933',shape:'hex',path:'M4 8H18 M14 4l4 4-4 4 M20 16H6 M10 12l-4 4 4 4'},
     bot:      {en:'Bot',ru:'Бот',color:'#bc9df8',bg:'#271d38',shape:'tile',path:'M12 3v4 M10 3h4 M6 8h12q1 0 1 1v8q0 1-1 1H6q-1 0-1-1V9q0-1 1-1Z M2.5 11v4 M21.5 11v4 M8.5 11.5v2 M15.5 11.5v2 M10 16h4'},
     person:   {en:'Person',ru:'Человек',color:'#ecc087',bg:'#30261d',shape:'round',path:'M15.6 8.2a3.6 3.6 0 1 1-7.2 0 3.6 3.6 0 1 1 7.2 0 M4.7 19q.8-5.2 7.3-5.2t7.3 5.2'},
@@ -18,6 +18,14 @@ const graphEntities = (() => {
     shield:'M12 .7l10 3.6v7.1q0 6.6-10 12-10-5.4-10-12V4.3Z'
   };
   const tilePaths = Object.fromEntries(Object.entries(plates).map(([k,p]) => [k,new Path2D(p)]));
+  // chain badges - brand colors of every supported network, shown on the node corner
+  const CHAIN_BADGE = {
+    ethereum: ['ETH', '#627eea'], bsc: ['BNB', '#f0b90b'], polygon: ['POL', '#8247e5'],
+    arbitrum: ['ARB', '#28a0f0'], optimism: ['OP', '#ff0420'], base: ['BASE', '#0052ff'],
+    bitcoin: ['BTC', '#f7931a'], solana: ['SOL', '#9945ff'], tron: ['TRX', '#e01c24'],
+    ton: ['TON', '#0098ea'], xrp: ['XRP', '#5c6874'], litecoin: ['LTC', '#345d9d'],
+    dogecoin: ['DOGE', '#c2a633'], 'bitcoin-cash': ['BCH', '#0ac18e']
+  };
   for (const item of Object.values(kinds)) item.stroke = new Path2D(item.path);
   const riskBadge = 'M19.2 .3l4.5 7.4h-9Z';
   const badgePath = new Path2D(riskBadge);
@@ -149,6 +157,27 @@ const graphEntities = (() => {
       ctx.fill(badgePath); ctx.stroke(badgePath);
     }
     ctx.restore();
+    // chain badge - which network this wallet lives on
+    const meta = CHAIN_BADGE[n.chain];
+    if (meta) {
+      const [code, color] = meta;
+      const br = Math.max(5.5, radius * 0.42);
+      const bx = sx + radius * 0.78, by = sy - radius * 0.78;
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#0b0d10';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold ' + Math.max(4.5, br * 0.62) + 'px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(code, bx, by);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+    }
   }
 
   function labelPositions() {

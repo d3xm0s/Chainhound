@@ -10,9 +10,9 @@
   var onGraph = active === 'graph';
 
   var TEXT = {
-    en: { hub: 'OSINT', graph: 'GRAPH', inspect: 'INSPECTOR', bridges: 'BRIDGES', monitor: 'MONITOR', cases: 'CASES',
+    en: { hub: 'OSINT', graph: 'GRAPH', inspect: 'INSPECTOR', bridges: 'BRIDGES', monitor: 'MONITOR', cases: 'CASES', keys: 'KEYS',
           a_inspect: 'INSPECT', a_bridges: 'BRIDGES', a_watch: 'WATCH', a_case: 'TO CASE', exit: 'Sign out', exitError: 'Sign-out failed. Try again.' },
-    ru: { hub: 'OSINT', graph: 'ГРАФ', inspect: 'ИНСПЕКТОР', bridges: 'МОСТЫ', monitor: 'МОНИТОРИНГ', cases: 'КЕЙСЫ',
+    ru: { hub: 'OSINT', graph: 'ГРАФ', inspect: 'ИНСПЕКТОР', bridges: 'МОСТЫ', monitor: 'МОНИТОРИНГ', cases: 'КЕЙСЫ', keys: 'КЛЮЧИ',
           a_inspect: 'ИНСПЕКТОР', a_bridges: 'МОСТЫ', a_watch: 'НАБЛЮДАТЬ', a_case: 'В КЕЙС', exit: 'Выйти', exitError: 'Не удалось выйти. Попробуйте ещё раз.' }
   };
   function lang() {
@@ -26,7 +26,8 @@
     inspect: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20',
     bridges: 'M3 17V9M21 17V9M3 11c4.5 0 4.5 5 9 5s4.5-5 9-5M3 17h18M8 17v-3.4M16 17v-3.4M12 17v-1',
     monitor: 'M12 4a6 6 0 0 0-6 6v3.2L4.5 16h15L18 13.2V10a6 6 0 0 0-6-6zM10 18.5a2 2 0 0 0 4 0',
-    cases: 'M3.5 7.5a1 1 0 0 1 1-1h4.2l1.8 2h9a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1zM3.5 11.5h17'
+    cases: 'M3.5 7.5a1 1 0 0 1 1-1h4.2l1.8 2h9a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1zM3.5 11.5h17',
+    keys: 'M13.5 4a5.5 5.5 0 1 0 .01 0M13.5 4a5.5 5.5 0 1 1-4.7 5.3L3 15.1V19h3v-2h2v-2h2v-2h2.3A5.5 5.5 0 0 1 13.5 4zM15.5 8a1.5 1.5 0 1 0 .01 0'
   };
   var ITEMS = [
     { key: 'hub', href: '/hub#/osint' },
@@ -34,7 +35,8 @@
     { key: 'inspect', href: '/hub#/inspect' },
     { key: 'bridges', href: '/hub#/bridges' },
     { key: 'monitor', href: '/hub#/monitor' },
-    { key: 'cases', href: '/hub#/cases' }
+    { key: 'cases', href: '/hub#/cases' },
+    { key: 'keys', href: '/hub#/keys' }
   ];
   var SVG = 'http://www.w3.org/2000/svg';
 
@@ -70,16 +72,19 @@
   var links = {}, tips = {}, badge = null, current = active;
 
   function build() {
-    if (!document.querySelector('link[data-ch-rail]')) {
-      var css = document.createElement('link');
+    var css = document.querySelector('link[data-ch-rail]');
+    if (!css) {
+      css = document.createElement('link');
       css.rel = 'stylesheet';
-      css.href = '/hub/assets/rail.css';
+      css.href = '/hub/assets/rail.css?v=1.2';
       css.dataset.chRail = '1';
       document.head.appendChild(css);
     }
     var rail = document.createElement('nav');
     rail.className = 'ch-rail';
     rail.setAttribute('aria-label', 'Chainhound');
+    // fade in together with the page padding - one smooth motion, no jump
+    rail.style.opacity = '0';
 
     var top = document.createElement('div');
     top.className = 'ch-rail-mark';
@@ -110,15 +115,25 @@
 
     var foot = document.createElement('div');
     foot.className = 'ch-rail-foot';
-    foot.textContent = 'v1.2';
+    foot.textContent = 'v1.0';
     rail.appendChild(foot);
     mountExit(foot);
 
     document.body.appendChild(rail);
-    document.body.classList.add('ch-has-rail');
     paint();
-    // the graph canvas sizes itself from its container, tell it the width changed
-    window.dispatchEvent(new Event('resize'));
+
+    var reveal = function () {
+      rail.style.opacity = '';
+      document.body.classList.add('ch-has-rail');
+      // the graph canvas sizes itself from its container, tell it the width changed
+      window.dispatchEvent(new Event('resize'));
+    };
+    try {
+      if (css.sheet && css.sheet.cssRules.length) { reveal(); return; }
+    } catch (e) {}
+    css.addEventListener('load', reveal);
+    css.addEventListener('error', reveal);
+    setTimeout(reveal, 1200);
   }
 
   function paint() {

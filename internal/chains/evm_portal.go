@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/d3xm0s/chainhound/internal/keys"
 )
 
 const portalOrigin = "https://portal.sqd.dev/datasets/"
@@ -239,7 +241,7 @@ func indexedReserves(n evmNetwork) []indexReader {
 		return nil
 	}
 	var sources []indexReader
-	if strings.TrimSpace(os.Getenv("ENVIO_API_TOKEN")) != "" {
+	if keys.EnvioToken() != "" {
 		sources = append(sources, indexReader{"HyperSync", reservePage})
 	}
 	if n.Name == "bsc" || n.Name == "polygon" {

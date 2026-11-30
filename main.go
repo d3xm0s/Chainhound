@@ -15,10 +15,11 @@ const banner = `
 \____/_/ /_/\__,_/   /_/_/ /_/_/ /_/\____/\__,_/_/ /_/\__,_/
 
   multi-chain investigation engine - v` + version + `
+  by d3xm0s <null0x1sec@proton.me>
 `
 
 // version - release of the command line engine
-const version = "1.1"
+const version = "1.0"
 
 func usage() {
 	fmt.Print(banner)
