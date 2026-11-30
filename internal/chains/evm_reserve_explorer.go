@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/d3xm0s/chainhound/internal/keys"
 	"github.com/d3xm0s/chainhound/internal/quantity"
 )
 
@@ -79,7 +79,7 @@ func validIndexedHash(hash string) bool {
 // represent an NFT, a reverted transaction or an internal call.
 func blockbookPage(ctx context.Context, addr string, network evmNetwork, from, to int64) ([]portalEvent, int64, error) {
 	base := blockbookInstances[network.Name]
-	if override := os.Getenv("CHAINHOUND_BLOCKBOOK_" + strings.ToUpper(network.Name)); override != "" {
+	if override := keys.BlockbookURL(network.Name); override != "" {
 		base = strings.TrimRight(override, "/")
 	}
 	addr = CanonicalAddress(addr)

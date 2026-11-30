@@ -37,6 +37,7 @@ func (h *Hub) register() {
 	h.registerAuth()
 	h.registerMonitor()
 	h.registerCases()
+	h.registerKeys()
 }
 
 const bridgeDiagnosticsEnv = "CHAINHOUND_BRIDGE_DIAGNOSTICS"

@@ -7,8 +7,9 @@ import * as inspect from './view-inspect.js';
 import * as bridges from './view-bridges.js';
 import * as monitor from './view-monitor.js';
 import * as cases from './view-cases.js';
+import * as keys from './view-keys.js';
 
-const VIEWS = { osint, inspect, bridges, monitor, cases };
+const VIEWS = { osint, inspect, bridges, monitor, cases, keys };
 
 let meta = null;      // static platform description, loaded once
 let startupError = null;

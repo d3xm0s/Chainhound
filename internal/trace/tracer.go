@@ -12,6 +12,16 @@ import (
 	"github.com/d3xm0s/chainhound/internal/walk"
 )
 
+// isZero - the null address: mint source and burn sink of token standards
+func isZero(s string) bool {
+	for _, c := range s {
+		if c != '0' && c != 'x' && c != 'X' {
+			return false
+		}
+	}
+	return len(s) > 0
+}
+
 // Options - controls the scope of a trace
 type Options struct {
 	Network          string  // optional network for the starting address
@@ -186,8 +196,11 @@ func trace(ctx context.Context, start string, opts Options, adapterFor func(stri
 		rejected := 0
 		for _, transfer := range transfers {
 			from, to := chains.CanonicalAddress(transfer.From), chains.CanonicalAddress(transfer.To)
+			// the zero address is the mint/burn marker of token standards, not a
+			// party - liquidity events live in history, the graph shows real flows
 			if to == "" || from == to || (from == "" && to != start) || transfer.Amount <= 0 ||
-				math.IsNaN(transfer.Amount) || math.IsInf(transfer.Amount, 0) || transfer.Amount < opts.MinAmount {
+				math.IsNaN(transfer.Amount) || math.IsInf(transfer.Amount, 0) || transfer.Amount < opts.MinAmount ||
+				isZero(from) || isZero(to) {
 				continue
 			}
 			outgoing := from == cur.address

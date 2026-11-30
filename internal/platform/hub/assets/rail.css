@@ -11,6 +11,7 @@
   border-right: 1px solid #26262b;
   font-family: "JetBrains Mono", "Fira Code", ui-monospace, Consolas, monospace;
   user-select: none;
+  transition: opacity .18s ease-out;
 }
 .ch-rail-mark {
   height: 55px;

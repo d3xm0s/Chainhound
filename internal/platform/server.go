@@ -38,7 +38,7 @@ const EnvNetwork = "CHAINHOUND_ALLOW_NETWORK"
 const EnvTrustedProxy = "CHAINHOUND_TRUSTED_PROXY"
 
 // Version - platform release shown in the interface
-const Version = "1.2"
+const Version = "1.0"
 
 // Only package the resources the interface uses, even when the builder keeps
 // unrelated files or a local profile alongside the application sources.
@@ -46,11 +46,11 @@ const Version = "1.2"
 //go:embed hub/index.html hub/login.html
 //go:embed hub/assets/app.css hub/assets/login.css hub/assets/rail.css hub/assets/transfer-case.css hub/assets/icon.svg
 //go:embed hub/assets/app.js hub/assets/core.js hub/assets/i18n.js hub/assets/login.js hub/assets/rail.js hub/assets/transfer-case.js
-//go:embed hub/assets/view-home.js hub/assets/view-inspect.js hub/assets/view-bridges.js hub/assets/view-monitor.js hub/assets/view-cases.js
+//go:embed hub/assets/view-home.js hub/assets/view-inspect.js hub/assets/view-bridges.js hub/assets/view-monitor.js hub/assets/view-cases.js hub/assets/view-keys.js
 var hubFS embed.FS
 
 // dockTag - script that mounts the hub navigation on the graph page
-const dockTag = `<script src="/hub/assets/rail.js" data-active="graph" defer></script>`
+const dockTag = `<script src="/hub/assets/rail.js?v=1.2" data-active="graph" defer></script>`
 
 // Both pages load executable scripts from local assets. The graph uses inline styles.
 const (

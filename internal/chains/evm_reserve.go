@@ -8,9 +8,10 @@ import (
 	"io"
 	"math"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
+
+	"github.com/d3xm0s/chainhound/internal/keys"
 )
 
 // HyperSync uses an exclusive upper bound and returns a cursor even for a
@@ -20,9 +21,9 @@ func reservePage(ctx context.Context, addr string, network evmNetwork, start, en
 	if !reEVM.MatchString(addr) || start < 0 || end < start || end == math.MaxInt64 {
 		return nil, start - 1, fmt.Errorf("invalid HyperSync query range or address")
 	}
-	token := strings.TrimSpace(os.Getenv("ENVIO_API_TOKEN"))
+	token := keys.EnvioToken()
 	if token == "" {
-		return nil, start - 1, fmt.Errorf("HyperSync requires ENVIO_API_TOKEN")
+		return nil, start - 1, fmt.Errorf("HyperSync requires an Envio token - set ENVIO_API_TOKEN or add one in the dashboard keys page")
 	}
 	pad := "0x" + strings.Repeat("0", 24) + addr[2:]
 	query := map[string]any{
