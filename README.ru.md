@@ -8,7 +8,6 @@ Chainhound автоматизирует рутину крипто-расслед
 
 [English version](README.md) · Русская версия
 
-![Дашборд Chainhound](docs/dashboard.png)
 ![Риск-движок Chainhound](docs/risk-tab.png)
 
 ## Зачем Chainhound
