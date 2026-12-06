@@ -4,7 +4,7 @@ Multi-chain investigation engine for on-chain detectives, OSINT researchers and 
 
 Chainhound automates the routine of crypto investigations: it traces fund flows on supported blockchains, groups observed co-spends, flags transaction patterns, applies local address labels and exports case reports - from a single binary with zero configuration.
 
-Built by **d3xm0s** - null0x1sec@proton.me
+Built by **d3xm0s**
 
 English version · [Русская версия](README.ru.md)
 
@@ -286,4 +286,4 @@ MIT - free for the community, forever.
 
 ---
 
-**d3xm0s** - null0x1sec@proton.me
+**d3xm0s**
